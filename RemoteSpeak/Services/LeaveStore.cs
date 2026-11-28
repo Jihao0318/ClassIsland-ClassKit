@@ -286,7 +286,7 @@ public sealed class LeaveStore
 
 /// <summary>岛上那一行的显示选项，来自组件设置。</summary>
 public sealed record LeaveLineOptions(
-    string Prefix = "请假：",
+    string Prefix = "请假:",
     bool ShowReason = false,
     int MaxNames = 6,
     string AllClearText = "全勤");

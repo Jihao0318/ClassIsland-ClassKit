@@ -10,7 +10,7 @@ public partial class LeaveSettings : ObservableObject
 {
     /// <summary>岛上那一行有人请假时的前缀。</summary>
     [ObservableProperty]
-    private string _prefix = "请假：";
+    private string _prefix = "请假:";
 
     /// <summary>
     /// 没人请假时岛上显示的文字，默认「全勤」。
@@ -42,7 +42,7 @@ public partial class LeaveSettings : ObservableObject
     /// <summary>旧配置里字段缺失或被人手改成越界值时钳回来。</summary>
     public void FixUp()
     {
-        Prefix = string.IsNullOrWhiteSpace(Prefix) ? "请假：" : Prefix;
+        Prefix = string.IsNullOrWhiteSpace(Prefix) ? "请假:" : Prefix;
         AllClearText = (AllClearText ?? "").Trim();
         MaxNames = Math.Clamp(MaxNames, 1, 20);
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);

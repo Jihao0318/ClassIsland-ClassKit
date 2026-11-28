@@ -21,100 +21,97 @@
                                  Description="填写学生姓名并指定周次、星期与请假时段后直接写入。"
                                  IsExpanded="True">
 
-                <Border Background="#FFFFFF"
-                        BorderBrush="#11000000"
+                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="22"
+                        CornerRadius="8"
+                        Padding="20"
                         Margin="0,10,0,0">
-                    <StackPanel Spacing="22">
+                    <StackPanel Spacing="20">
 
                         <!-- 步骤 1 -->
-                        <StackPanel Spacing="9">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Border Background="#120067C0" Width="20" Height="20" CornerRadius="10"
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border x:Name="Step1Badge" Width="20" Height="20" CornerRadius="10"
                                         VerticalAlignment="Center">
-                                    <TextBlock Text="1" FontSize="11.5" FontWeight="Bold" Foreground="#0067C0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="1" FontSize="11.5" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 </Border>
-                                <TextBlock Text="学生姓名" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="#1A1A1A" VerticalAlignment="Center" />
+                                <TextBlock Text="学生姓名" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <TextBlock Text="无需提前建表，支持空格或逗号分隔多个姓名"
-                                           FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center"
-                                           TextWrapping="Wrap" />
+                                           FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
                             <TextBox x:Name="NameBox"
-                                     Background="#FFFFFF"
-                                     Foreground="#1A1A1A"
-                                     BorderBrush="#1F000000"
-                                     BorderThickness="1"
-                                     CornerRadius="8"
-                                     Padding="13,11"
-                                     FontSize="14.5"
                                      Watermark="请输入请假学生姓名，例如：陈思远" />
                         </StackPanel>
 
                         <!-- 步骤 2 -->
-                        <StackPanel Spacing="9">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Border Background="#120067C0" Width="20" Height="20" CornerRadius="10"
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border x:Name="Step2Badge" Width="20" Height="20" CornerRadius="10"
                                         VerticalAlignment="Center">
-                                    <TextBlock Text="2" FontSize="11.5" FontWeight="Bold" Foreground="#0067C0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="2" FontSize="11.5" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 </Border>
-                                <TextBlock Text="选择哪一周的礼拜几" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="#1A1A1A" VerticalAlignment="Center" />
-                                <TextBlock x:Name="DatePreviewTextBlock" FontSize="12" Foreground="#9CA3AF"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="选择哪一周的礼拜几" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DatePreviewTextBlock" FontSize="12" VerticalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
 
-                            <Border Background="#F3F4F6" BorderBrush="#11000000" BorderThickness="1"
-                                    CornerRadius="9" Padding="4">
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                    <ToggleButton x:Name="ThisWeekToggle" Grid.Column="0" Content="本周"
-                                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                                  Padding="8,8" CornerRadius="6" BorderThickness="0"
+                            <Border Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8" Padding="4"
+                                    HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <ToggleButton x:Name="ThisWeekToggle" Content="本周"
+                                                  Padding="16,6" CornerRadius="4"
                                                   Click="WeekToggle_OnClick" />
-                                    <ToggleButton x:Name="NextWeekToggle" Grid.Column="1" Content="下一周"
-                                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                                  Padding="8,8" CornerRadius="6" BorderThickness="0"
+                                    <ToggleButton x:Name="NextWeekToggle" Content="下一周"
+                                                  Padding="16,6" CornerRadius="4"
                                                   Click="WeekToggle_OnClick" />
-                                </Grid>
+                                </StackPanel>
                             </Border>
 
                             <Grid x:Name="WeekdayGrid" />
                         </StackPanel>
 
                         <!-- 步骤 3 -->
-                        <StackPanel Spacing="9">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Border Background="#120067C0" Width="20" Height="20" CornerRadius="10"
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border x:Name="Step3Badge" Width="20" Height="20" CornerRadius="10"
                                         VerticalAlignment="Center">
-                                    <TextBlock Text="3" FontSize="11.5" FontWeight="Bold" Foreground="#0067C0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="3" FontSize="11.5" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 </Border>
-                                <TextBlock Text="请假时段" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="#1A1A1A" VerticalAlignment="Center" />
-                                <TextBlock Text="单人单日仅保留最新一条时段记录" FontSize="12" Foreground="#9CA3AF"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="请假时段" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="单人单日仅保留最新一条时段记录" FontSize="12"
+                                           VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
-                            <Grid x:Name="PeriodGrid" ColumnDefinitions="*,*,*" ColumnSpacing="10" />
+                            <Grid x:Name="PeriodGrid" ColumnDefinitions="*,*,*" ColumnSpacing="8" />
                         </StackPanel>
 
                         <!-- 步骤 4 -->
-                        <StackPanel Spacing="9">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Border Background="#120067C0" Width="20" Height="20" CornerRadius="10"
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border x:Name="Step4Badge" Width="20" Height="20" CornerRadius="10"
                                         VerticalAlignment="Center">
-                                    <TextBlock Text="4" FontSize="11.5" FontWeight="Bold" Foreground="#0067C0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="4" FontSize="11.5" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 </Border>
-                                <TextBlock Text="请假原因" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="#1A1A1A" VerticalAlignment="Center" />
-                                <TextBlock Text="只有病假和事假两种，朗读时会念出来" FontSize="12" Foreground="#9CA3AF"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="请假原因" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="只有病假和事假两种，朗读时会念出来" FontSize="12"
+                                           VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
-                            <Grid x:Name="ReasonGrid" ColumnDefinitions="*,*" ColumnSpacing="10" />
+                            <Grid x:Name="ReasonGrid" ColumnDefinitions="*,*" ColumnSpacing="8" />
                         </StackPanel>
 
                         <!-- 发送 -->
@@ -122,16 +119,12 @@
                             <Button x:Name="SubmitButton"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
-                                    Padding="13"
-                                    CornerRadius="8"
-                                    FontSize="15"
+                                    Padding="12,10"
                                     FontWeight="SemiBold"
-                                    Background="#0067C0"
-                                    Foreground="#FFFFFF"
-                                    BorderThickness="0"
                                     Content="发送请假请求"
                                     Click="ButtonAddLeave_OnClick" />
-                            <TextBlock x:Name="AddResultTextBlock" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" />
+                            <TextBlock x:Name="AddResultTextBlock" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -143,21 +136,22 @@
                                  Description="一行一个学生，一列一天。点有「请假」的格子可以删掉那天。"
                                  IsExpanded="True">
                 <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <Border Background="#FFFFFF" BorderBrush="#11000000" BorderThickness="1"
-                            CornerRadius="12" Padding="18" >
-                        <StackPanel Spacing="14">
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16">
+                        <StackPanel Spacing="12">
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <Button x:Name="PrevWeekButton" Grid.Column="0" Content="‹ 上一周"
                                         Click="ButtonPrevWeek_OnClick" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                             HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Border x:Name="WeekTagBorder" Background="#120067C0" CornerRadius="4"
-                                            Padding="6,1">
-                                        <TextBlock x:Name="WeekTagTextBlock" FontSize="11" FontWeight="Bold"
-                                                   Foreground="#0067C0" />
+                                    <Border x:Name="WeekTagBorder" CornerRadius="4" Padding="6,1">
+                                        <TextBlock x:Name="WeekTagTextBlock" FontSize="11" FontWeight="Bold" />
                                     </Border>
                                     <TextBlock x:Name="WeekRangeTextBlock" FontSize="13.5" FontWeight="SemiBold"
-                                               Foreground="#1A1A1A" VerticalAlignment="Center" />
+                                               VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Button x:Name="NextWeekButton" Grid.Column="2" Content="下一周 ›"
                                         Click="ButtonNextWeek_OnClick" />
@@ -166,8 +160,9 @@
                             <Grid x:Name="LeaveGrid" />
                             <TextBlock x:Name="EmptyHintTextBlock"
                                        Text="这一周还没有请假记录。"
-                                       FontSize="12" Foreground="#9CA3AF"
+                                       FontSize="12"
                                        Margin="0,16" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                        IsVisible="False" />
                         </StackPanel>
                     </Border>
@@ -184,7 +179,7 @@
                 <StackPanel Spacing="12" Margin="0,8,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="前缀" Width="88" VerticalAlignment="Center" />
-                        <TextBox Width="200" Text="{Binding Settings.Leave.Prefix, Mode=TwoWay}" Watermark="请假：" />
+                        <TextBox Width="200" Text="{Binding Settings.Leave.Prefix, Mode=TwoWay}" Watermark="请假:" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
