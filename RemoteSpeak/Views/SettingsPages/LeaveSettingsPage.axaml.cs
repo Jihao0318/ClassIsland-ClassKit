@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FluentAvalonia.UI.Controls;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Attributes;
@@ -16,8 +17,8 @@ using RemoteSpeak.Services;
 namespace RemoteSpeak.Views.SettingsPages;
 
 /// <summary>
-/// 请假页：一张按周翻的课程表，点格子改请假；下面还有岛上文案和上课朗读的设置。
-/// 表是横的（一行一个学生、一列一天），点格子循环 无 → 全天 → 上午 → 下午 → 无。
+/// 请假页：上面是录入表单，下面是按周翻的一览表（只显示有请假的人）。
+/// 表里格子只写「请假」，上午/下午只在删除确认里出现。
 /// </summary>
 [Group(SettingsGroupIds.Group)]
 [SettingsPageInfo(
@@ -34,13 +35,8 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     public Settings Settings => IAppHost.GetService<Plugin>().Settings;
 
-    /// <summary>当前显示的那一周的周一。</summary>
-    private DateOnly _weekStart;
-
-    /// <summary>刚在输入框里填的、还没写进数据的名字，先让他有一行可以点。</summary>
-    private string _pendingName = "";
-
-    private sealed record LeaveCellRef(string Name, DateOnly Date);
+    /// <summary>0 = 本周，1 = 下一周。再往前翻没意义，再往后也不给。</summary>
+    private int _weekOffset;
 
     public LeaveSettingsPage()
     {
@@ -51,9 +47,10 @@ public partial class LeaveSettingsPage : SettingsPageBase
     protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _weekStart = MondayOf(Today());
+        FromPicker.SelectedDate = DateTime.Today;
+        ToPicker.SelectedDate = DateTime.Today;
         Store.Changed += OnStoreChanged;
-        RefreshGrid();
+        RefreshTable();
     }
 
     protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
@@ -62,7 +59,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnStoreChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(RefreshGrid);
+    private void OnStoreChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(RefreshTable);
 
     private DateOnly Today() => DateOnly.FromDateTime(ExactTime.GetCurrentLocalDateTime());
 
@@ -70,34 +67,78 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private void ButtonPrevWeek_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (_weekStart > MondayOf(Today()))
+        if (_weekOffset > 0)
         {
-            _weekStart = _weekStart.AddDays(-7);
-            RefreshGrid();
+            _weekOffset--;
+            RefreshTable();
         }
     }
 
     private void ButtonNextWeek_OnClick(object? sender, RoutedEventArgs e)
     {
-        // 最远看到下一周：再往后也没人会提前那么久请假。
-        if (_weekStart < MondayOf(Today()).AddDays(7))
+        if (_weekOffset < 1)
         {
-            _weekStart = _weekStart.AddDays(7);
-            RefreshGrid();
+            _weekOffset++;
+            RefreshTable();
         }
     }
 
-    private void ButtonAddName_OnClick(object? sender, RoutedEventArgs e)
+    private void ButtonAddLeave_OnClick(object? sender, RoutedEventArgs e)
     {
         var name = (NameBox.Text ?? "").Trim();
         if (name.Length == 0)
         {
+            AddResultTextBlock.Text = "先填学生姓名。";
             return;
         }
 
-        _pendingName = name;
+        if (FromPicker.SelectedDate == null || ToPicker.SelectedDate == null)
+        {
+            AddResultTextBlock.Text = "起止日期都要选。";
+            return;
+        }
+
+        var from = DateOnly.FromDateTime(FromPicker.SelectedDate.Value);
+        var to = DateOnly.FromDateTime(ToPicker.SelectedDate.Value);
+        if (from > to)
+        {
+            AddResultTextBlock.Text = "开始日期不能晚于结束日期。";
+            return;
+        }
+
+        if (to.DayNumber - from.DayNumber > LeaveStore.MaxRangeDays)
+        {
+            AddResultTextBlock.Text = $"一次最多 {LeaveStore.MaxRangeDays} 天。";
+            return;
+        }
+
+        var period = AmRadio.IsChecked == true
+            ? LeavePeriod.Am
+            : PmRadio.IsChecked == true ? LeavePeriod.Pm : LeavePeriod.Full;
+        var reason = (ReasonBox.Text ?? "").Trim();
+
+        var records = new List<LeaveRecord>();
+        for (var day = from; day <= to; day = day.AddDays(1))
+        {
+            // 周末照常能请：课表里周六周日有课的班按天算。
+            records.Add(new LeaveRecord { Name = name, Date = day, Period = period, Reason = reason });
+        }
+
+        if (!Store.MergeRange(from, to, records))
+        {
+            AddResultTextBlock.Text = "写不进去：条数超了，或者名字/原因太长。";
+            return;
+        }
+
+        AddResultTextBlock.Text = $"已添加 {records.Count} 天：{name}（{PeriodName(period)}）。";
         NameBox.Text = "";
-        RefreshGrid();
+        ReasonBox.Text = "";
+
+        // 新加的那几天可能不在当前翻到的这一周，跳过去让人看见结果。
+        var thisMonday = MondayOf(Today());
+        var targetMonday = MondayOf(from);
+        _weekOffset = targetMonday > thisMonday ? 1 : 0;
+        RefreshTable();
     }
 
     private void ButtonTestAnnounce_OnClick(object? sender, RoutedEventArgs e)
@@ -113,50 +154,48 @@ public partial class LeaveSettingsPage : SettingsPageBase
         AnnounceResultTextBlock.Text = "已发出测试播报。";
     }
 
-    /// <summary>点格子：没人 → 全天 → 上午 → 下午 → 清掉。</summary>
-    private void OnCellPressed(object? sender, PointerPressedEventArgs e)
+    private async void OnCellPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Border { Tag: LeaveCellRef cell })
+        if (sender is not Border { Tag: LeaveRecord record })
         {
             return;
         }
 
         e.Handled = true;
-        var record = Store.ForDate(cell.Date).FirstOrDefault(r => string.Equals(r.Name, cell.Name, StringComparison.Ordinal));
-
-        LeavePeriod? next = record == null
-            ? LeavePeriod.Full
-            : record.Period switch
-            {
-                LeavePeriod.Full => LeavePeriod.Am,
-                LeavePeriod.Am => LeavePeriod.Pm,
-                _ => null,
-            };
-
-        if (next == null)
+        var dialog = new ContentDialog
         {
-            Store.RemoveRecord(cell.Name, cell.Date);
-            return;
-        }
+            Title = "删除请假",
+            Content = $"{record.Name} 在 {record.Date:MM-dd}（{WeekdayName(record.Date.DayOfWeek)}）{PeriodName(record.Period)}的请假要删掉吗？",
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+        };
 
-        Store.MergeRange(cell.Date, cell.Date,
-            [new LeaveRecord { Name = cell.Name, Date = cell.Date, Period = next.Value }]);
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            Store.RemoveRecord(record.Name, record.Date);
+        }
     }
 
     /// <summary>把这一周画成表：列是周一到周日，行是有请假的每个学生。</summary>
-    private void RefreshGrid()
+    private void RefreshTable()
     {
         var today = Today();
-        var thisMonday = MondayOf(today);
-        WeekRangeTextBlock.Text = _weekStart == thisMonday
-            ? $"{_weekStart:MM-dd} ~ {_weekStart.AddDays(6):MM-dd}（本周）"
-            : $"{_weekStart:MM-dd} ~ {_weekStart.AddDays(6):MM-dd}（下周）";
+        var monday = MondayOf(today).AddDays(_weekOffset * 7);
+
+        PrevWeekButton.IsEnabled = _weekOffset > 0;
+        NextWeekButton.IsEnabled = _weekOffset < 1;
+
+        WeekTagTextBlock.Text = _weekOffset == 0 ? "本周" : "下一周";
+        WeekTagBorder.Background = AccentBrush(0.14);
+        WeekTagTextBlock.Foreground = AccentBrush(1);
+        WeekRangeTextBlock.Text = $"{monday.Month}月{monday.Day}日 – {monday.AddDays(6).Month}月{monday.AddDays(6).Day}日";
 
         LeaveGrid.Children.Clear();
         LeaveGrid.ColumnDefinitions.Clear();
         LeaveGrid.RowDefinitions.Clear();
 
-        LeaveGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        LeaveGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(140)));
         for (var i = 0; i < 7; i++)
         {
             LeaveGrid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
@@ -165,48 +204,30 @@ public partial class LeaveSettingsPage : SettingsPageBase
         var names = new SortedSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < 7; i++)
         {
-            foreach (var record in Store.ForDate(_weekStart.AddDays(i)))
+            foreach (var record in Store.ForDate(monday.AddDays(i)))
             {
                 names.Add(record.Name);
             }
         }
 
-        if (_pendingName.Length > 0)
-        {
-            names.Add(_pendingName);
-        }
-
+        // 表头
         LeaveGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        LeaveGrid.Children.Add(Place(new TextBlock
+        {
+            Text = "学生姓名",
+            FontSize = 12.5,
+            Opacity = 0.6,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(20, 0, 8, 0),
+        }, 0, 0));
+
         for (var i = 0; i < 7; i++)
         {
-            var date = _weekStart.AddDays(i);
-            LeaveGrid.Children.Add(Place(new TextBlock
-            {
-                Text = $"{WeekdayName(date.DayOfWeek)} {date:MM-dd}",
-                FontSize = 11,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                FontWeight = date == today ? FontWeight.SemiBold : FontWeight.Normal,
-                Opacity = date == today ? 1 : 0.65,
-                Margin = new Thickness(0, 0, 0, 6),
-            }, 0, i + 1));
+            var date = monday.AddDays(i);
+            LeaveGrid.Children.Add(Place(BuildHeaderCell(date, date == today), 0, i + 1));
         }
 
-        if (names.Count == 0)
-        {
-            LeaveGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var empty = Place(new TextBlock
-            {
-                Text = "这一周还没有请假记录。在上面填个名字，再点格子。",
-                FontSize = 12,
-                Opacity = 0.55,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 10, 0, 4),
-            }, 1, 0);
-            Grid.SetColumnSpan(empty, 8);
-            LeaveGrid.Children.Add(empty);
-            return;
-        }
-
+        // 数据行
         var row = 1;
         foreach (var name in names)
         {
@@ -214,18 +235,118 @@ public partial class LeaveSettingsPage : SettingsPageBase
             LeaveGrid.Children.Add(Place(new TextBlock
             {
                 Text = name,
-                FontSize = 12,
+                FontSize = 13.5,
+                FontWeight = FontWeight.Medium,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 4),
+                Margin = new Thickness(20, 0, 8, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis,
             }, row, 0));
 
             for (var i = 0; i < 7; i++)
             {
-                LeaveGrid.Children.Add(Place(BuildCell(name, _weekStart.AddDays(i)), row, i + 1));
+                var date = monday.AddDays(i);
+                var record = Store.ForDate(date)
+                    .FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
+                LeaveGrid.Children.Add(Place(BuildCell(record, date == today), row, i + 1));
             }
 
             row++;
         }
+
+        EmptyHintTextBlock.IsVisible = names.Count == 0;
+    }
+
+    private Control BuildHeaderCell(DateOnly date, bool isToday)
+    {
+        var weekday = new TextBlock
+        {
+            Text = WeekdayName(date.DayOfWeek),
+            FontSize = 13,
+            FontWeight = isToday ? FontWeight.Bold : FontWeight.Normal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+
+        var weekdays = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 4,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children = { weekday },
+        };
+
+        if (isToday)
+        {
+            weekdays.Children.Add(new Border
+            {
+                Background = AccentBrush(1),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(5, 0, 5, 1),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "今天",
+                    FontSize = 10,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = ThemeBrush("TextOnAccentFillColorPrimaryBrush", Colors.White),
+                },
+            });
+        }
+
+        var content = new StackPanel
+        {
+            Spacing = 2,
+            Children =
+            {
+                weekdays,
+                new TextBlock
+                {
+                    Text = $"{date.Month}/{date.Day}",
+                    FontSize = 11.5,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Foreground = isToday ? AccentBrush(1) : ThemeBrush("TextFillColorTertiaryBrush", Colors.Gray),
+                    FontWeight = isToday ? FontWeight.Bold : FontWeight.Normal,
+                },
+            },
+        };
+
+        return new Border
+        {
+            Background = isToday ? AccentBrush(0.06) : Brushes.Transparent,
+            Padding = new Thickness(4, 12, 4, 10),
+            Child = content,
+        };
+    }
+
+    private Control BuildCell(LeaveRecord? record, bool isToday)
+    {
+        var hasLeave = record != null;
+        var cell = new Border
+        {
+            Height = 38,
+            CornerRadius = new CornerRadius(7),
+            Margin = new Thickness(4, 5, 4, 5),
+            Background = hasLeave ? AccentBrush(0.10) : isToday ? AccentBrush(0.03) : Brushes.Transparent,
+            BorderBrush = hasLeave ? AccentBrush(1) : Brushes.Transparent,
+            BorderThickness = new Thickness(hasLeave ? 1.5 : 0),
+            Child = new TextBlock
+            {
+                Text = hasLeave ? "请假" : "—",
+                FontSize = 12.5,
+                FontWeight = hasLeave ? FontWeight.SemiBold : FontWeight.Normal,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = hasLeave ? AccentBrush(1) : ThemeBrush("TextFillColorTertiaryBrush", Colors.Gray),
+            },
+            Tag = record,
+        };
+
+        if (hasLeave)
+        {
+            cell.Cursor = new Cursor(StandardCursorType.Hand);
+            cell.PointerPressed += OnCellPressed;
+        }
+
+        return cell;
     }
 
     private static Control Place(Control child, int row, int column)
@@ -235,40 +356,15 @@ public partial class LeaveSettingsPage : SettingsPageBase
         return child;
     }
 
-    private Control BuildCell(string name, DateOnly date)
-    {
-        var record = Store.ForDate(date).FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
-        var hasLeave = record != null;
+    /// <summary>主题色，取不到就退回一个蓝色。</summary>
+    private Color AccentColor() =>
+        this.TryFindResource("SystemAccentColor", out var value) && value is Color color
+            ? color
+            : Color.FromRgb(0x00, 0x67, 0xC0);
 
-        var cell = new Border
-        {
-            Child = new TextBlock
-            {
-                Text = hasLeave ? PeriodName(record!.Period) : "—",
-                FontSize = 11,
-                Opacity = hasLeave ? 1 : 0.25,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
-            Background = hasLeave
-                ? FindBrush("CardBackgroundFillColorDefaultBrush", Colors.Transparent)
-                : FindBrush("ControlFillColorTransparentBrush", Colors.Transparent),
-            BorderBrush = hasLeave
-                ? FindBrush("AccentFillColorDefaultBrush", Color.FromRgb(0x5B, 0x8D, 0xEF))
-                : FindBrush("ControlStrokeColorDefaultBrush", Color.FromRgb(0x33, 0x33, 0x33)),
-            BorderThickness = new Thickness(hasLeave ? 1 : 0.5),
-            CornerRadius = new CornerRadius(4),
-            Margin = new Thickness(2, 0, 2, 4),
-            Padding = new Thickness(4, 3),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Tag = new LeaveCellRef(name, date),
-        };
+    private IBrush AccentBrush(double opacity) => new SolidColorBrush(AccentColor(), opacity);
 
-        cell.PointerPressed += OnCellPressed;
-        return cell;
-    }
-
-    private IBrush FindBrush(string key, Color fallback) =>
+    private IBrush ThemeBrush(string key, Color fallback) =>
         this.TryFindResource(key, out var value) && value is IBrush brush
             ? brush
             : new SolidColorBrush(fallback);

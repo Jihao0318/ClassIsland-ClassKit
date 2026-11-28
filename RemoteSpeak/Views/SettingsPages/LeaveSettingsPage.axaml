@@ -15,11 +15,93 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
+            <!-- ===== 添加请假 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE710;}"
+                                 Header="添加请假"
+                                 Description="选学生、选日期段、选时段。已经有的同一天记录会被覆盖。"
+                                 IsExpanded="True">
+                <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="学生" Width="72" VerticalAlignment="Center" />
+                        <TextBox x:Name="NameBox" Width="220" Watermark="姓名" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="日期" Width="72" VerticalAlignment="Center" />
+                        <CalendarDatePicker x:Name="FromPicker" Width="180" />
+                        <TextBlock Text="到" VerticalAlignment="Center" />
+                        <CalendarDatePicker x:Name="ToPicker" Width="180" />
+                        <TextBlock Text="同一天就填一样的两个日期"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="时段" Width="72" VerticalAlignment="Center" />
+                        <RadioButton x:Name="FullRadio" GroupName="LeavePeriod" Content="全天" IsChecked="True" />
+                        <RadioButton x:Name="AmRadio" GroupName="LeavePeriod" Content="上午" />
+                        <RadioButton x:Name="PmRadio" GroupName="LeavePeriod" Content="下午" />
+                        <TextBlock Text="只在判断今天要不要显示时用，岛上不显示"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="原因" Width="72" VerticalAlignment="Center" />
+                        <TextBox x:Name="ReasonBox" Width="220" Watermark="病假/事假，可不填" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="添加" Click="ButtonAddLeave_OnClick" />
+                        <TextBlock x:Name="AddResultTextBlock" FontSize="12" Opacity="0.6"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </fa:SettingsExpander>
+
+            <!-- ===== 请假一览表 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE787;}"
+                                 Header="请假一览表"
+                                 Description="一行一个学生，一列一天。点有「请假」的格子可以删掉那天。"
+                                 IsExpanded="True">
+                <StackPanel Spacing="12" Margin="0,8,0,0">
+
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Button x:Name="PrevWeekButton" Grid.Column="0" Content="‹ 上一周" Click="ButtonPrevWeek_OnClick" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="WeekTagBorder" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                                <TextBlock x:Name="WeekTagTextBlock" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+                            <TextBlock x:Name="WeekRangeTextBlock" FontSize="13" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="NextWeekButton" Grid.Column="2" Content="下一周 ›" Click="ButtonNextWeek_OnClick" />
+                    </Grid>
+
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="0"
+                            ClipToBounds="True">
+                        <StackPanel>
+                            <Grid x:Name="LeaveGrid" />
+                            <TextBlock x:Name="EmptyHintTextBlock"
+                                       Text="这一周还没有请假记录。"
+                                       FontSize="12" Opacity="0.55"
+                                       Margin="16,20" HorizontalAlignment="Center"
+                                       IsVisible="False" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="只显示有请假的人；上午/下午只在删除确认里看得到。"
+                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+                </StackPanel>
+            </fa:SettingsExpander>
+
             <!-- ===== 岛上显示 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE7C3;}"
                                  Header="岛上显示"
-                                 Description="主界面那一行写什么。有人请假就列名字，没人请假就显示下面这段文字。"
-                                 IsExpanded="True">
+                                 Description="主界面那一行写什么。有人请假就列名字，没人请假就显示下面这段文字。">
                 <StackPanel Spacing="12" Margin="0,8,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="前缀" Width="88" VerticalAlignment="Center" />
@@ -29,8 +111,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="没人请假时" Width="88" VerticalAlignment="Center" />
                         <TextBox Width="200" Text="{Binding Settings.Leave.AllClearText, Mode=TwoWay}" Watermark="全勤" />
-                        <TextBlock Text="留空就不显示"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="留空就不显示" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -38,8 +119,7 @@
                         <fa:NumberBox Width="140" Minimum="1" Maximum="20" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.MaxNames, Mode=TwoWay}" />
-                        <TextBlock Text="超出的折成「等 N 人」"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="超出的折成「等 N 人」" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -47,42 +127,6 @@
                         <ToggleSwitch IsChecked="{Binding Settings.Leave.ShowReason, Mode=TwoWay}"
                                       OnContent="名字后面带病假/事假" OffContent="只显示名字" />
                     </StackPanel>
-                </StackPanel>
-            </fa:SettingsExpander>
-
-            <!-- ===== 请假表 ===== -->
-            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE787;}"
-                                 Header="请假表"
-                                 Description="一行一个学生，一列一天。点格子切换：无 → 全天 → 上午 → 下午 → 无。"
-                                 IsExpanded="True">
-                <StackPanel Spacing="10" Margin="0,8,0,0">
-
-                    <!-- 周切换 -->
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Button Grid.Column="0" Content="‹ 上一周" Click="ButtonPrevWeek_OnClick" />
-                        <TextBlock x:Name="WeekRangeTextBlock" Grid.Column="1"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontWeight="SemiBold" />
-                        <Button Grid.Column="2" Content="下一周 ›" Click="ButtonNextWeek_OnClick" />
-                    </Grid>
-
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBox x:Name="NameBox" Width="200" Watermark="学生姓名" />
-                        <Button Content="加到表里" Click="ButtonAddName_OnClick" />
-                        <TextBlock Text="先填名字，再点格子"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="10,8">
-                        <Grid x:Name="LeaveGrid" />
-                    </Border>
-
-                    <TextBlock Text="周末照常可以请；课表里周六周日有课的班直接按天算。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
                 </StackPanel>
             </fa:SettingsExpander>
 
@@ -100,8 +144,7 @@
                         <TextBlock Text="每节课都念" Width="88" VerticalAlignment="Center" />
                         <ToggleSwitch IsChecked="{Binding Settings.Leave.AnnounceEveryClass, Mode=TwoWay}"
                                       OnContent="每节课" OffContent="每天第一次上课" />
-                        <TextBlock Text="同一科连堂只念第一节"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="同一科连堂只念第一节" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -116,20 +159,15 @@
                         <fa:NumberBox Width="140" Minimum="0" Maximum="23" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.NoonBoundaryHour, Mode=TwoWay}" />
-                        <TextBlock Text="点，默认 12"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="点，默认 12" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="测试朗读" Click="ButtonTestAnnounce_OnClick" />
-                        <TextBlock x:Name="AnnounceResultTextBlock"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="AnnounceResultTextBlock" FontSize="12" Opacity="0.6"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="测试不受总开关、同课连堂、今天有没有念过影响，随时能听一遍；今天没人请假就念一句测试词。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-
-                    <TextBlock Text="岛上只显示此刻还在请假的：上午请假的人过了分界点自动不显示，下午请假的在分界点前不显示，全天的一直在。"
+                    <TextBlock Text="测试不受总开关、同课连堂、今天有没有念过影响；今天没人请假就念一句测试词。"
                                FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
                 </StackPanel>
             </fa:SettingsExpander>

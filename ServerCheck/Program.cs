@@ -636,11 +636,11 @@ Check("全勤文本留空时返回空串",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
 Check("全勤文本可以自定义",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "今天到齐了")) == "今天到齐了");
-Check("朗读稿带人数和名字",
-    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay) == "今天有 2 位同学请假：张三、李四。",
+Check("朗读稿只说名字不报人数",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay) == "今天张三、李四请假。",
     RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay));
-Check("一个人时措辞不变",
-    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]) == "今天有 1 位同学请假：张三。",
+Check("一个人时一句话说完",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]) == "今天张三请假。",
     RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]));
 Check("没人请假就不念", RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([]) == "");
 

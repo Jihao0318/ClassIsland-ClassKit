@@ -22,7 +22,10 @@ public static class LeaveAnnouncePolicy
         && !context.SameSubjectAsPrevious
         && (context.EveryClass || !context.AlreadyAnnouncedToday);
 
-    /// <summary>朗读稿：今天有 2 位同学请假：张三、李四。没人请假返回空串。</summary>
+    /// <summary>
+    /// 朗读稿：今天张三、李四请假。没人请假返回空串。
+    /// 不报人数——报一遍人数再报一遍名字，等于同一件事说两遍。
+    /// </summary>
     public static string BuildSpeech(IReadOnlyList<LeaveRecord> today)
     {
         if (today.Count == 0)
@@ -30,6 +33,6 @@ public static class LeaveAnnouncePolicy
             return "";
         }
 
-        return $"今天有 {today.Count} 位同学请假：{string.Join("、", today.Select(r => r.Name))}。";
+        return $"今天{string.Join("、", today.Select(r => r.Name))}请假。";
     }
 }
