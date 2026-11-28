@@ -129,7 +129,7 @@
                                FontSize="13" TextWrapping="Wrap" />
                     <TextBlock Text="② 设置 → 提醒 → 提醒管理 → 远程播报：如果在这里打开了「对此提醒来源启用特殊高级设置」，那么它以本条自己的「启用提醒语音」为准，而这个子开关默认是关的——开了高级设置却没勾它，这条播报同样没声音。不需要差异化就用全局开关，别开高级设置。"
                                FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock Text="③ 播报内容本身：遮罩段不发声，正文段发声，避免同一句话念两遍。"
+                    <TextBlock Text="③ 播报内容本身：遮罩段先念喊话人的 Token 名称，正文段再念正文；只有通知不出声时两段都不念。"
                                FontSize="13" TextWrapping="Wrap" />
                     <TextBlock Text="念出来用的是宿主里选定的语音引擎和音色，本插件不再自带朗读通道。"
                                FontSize="12" Opacity="0.6" TextWrapping="Wrap" />

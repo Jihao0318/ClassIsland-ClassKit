@@ -106,6 +106,10 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
             ? _settings.MaskText
             : $"{_settings.MaskText} {options.TokenName}";
 
+        // 先念喊话人，再念内容：教室里的人看不见画面，不知道是谁在喊就不会当回事。
+        // 遮罩段和正文段的语音是先后入队的，中间隔一个句号给 TTS 一个停顿。
+        var speakSpeaker = !options.NotifyOnly && !string.IsNullOrWhiteSpace(options.TokenName);
+
         return new NotificationRequest
         {
             MaskContent = NotificationContent.CreateTwoIconsMask(
@@ -114,8 +118,8 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
                 factory: content =>
                 {
                     content.Duration = TimeSpan.FromSeconds(_settings.MaskDurationSeconds);
-                    // 朗读交给正文那一段，两段都开会把同一句话念两遍。
-                    content.IsSpeechEnabled = false;
+                    content.IsSpeechEnabled = speakSpeaker;
+                    content.SpeechContent = speakSpeaker ? $"{options.TokenName.Trim()}。" : string.Empty;
                 }),
             OverlayContent = BuildOverlay(text, times, options.NotifyOnly)
         };
