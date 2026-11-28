@@ -5,6 +5,7 @@ using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Models.Notification;
 using ClassIsland.Shared;
 using RemoteSpeak.Models;
+using RemoteSpeak.Views;
 
 namespace RemoteSpeak.Services;
 
@@ -21,6 +22,8 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
 {
     private readonly object _sync = new();
     private readonly List<NotificationRequest> _outstanding = [];
+
+    private ToastWindow? _toast;
     private readonly Settings _settings;
 
     public RemoteSpeakProvider(SpeakState state, Settings settings)
@@ -46,6 +49,17 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
             var request = BuildRequest(text, times, options);
             Track(request);
             ShowNotification(request);
+
+            // 右下角提示窗：和中间的提醒并存，开关关掉就只发提醒。
+            if (_settings.SpeakToastEnabled)
+            {
+                var title = string.IsNullOrWhiteSpace(options.TokenName)
+                    ? _settings.MaskText
+                    : $"{_settings.MaskText} {options.TokenName}";
+                _toast?.Close();
+                _toast = new ToastWindow(title, text, _settings.Leave);
+                _toast.Show();
+            }
         });
     }
 

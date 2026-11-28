@@ -58,6 +58,14 @@
                                    FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="右下角提示" Width="116" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.SpeakToastEnabled, Mode=TwoWay}"
+                                      OnContent="弹出" OffContent="不弹" />
+                        <TextBlock Text="喊话时在右下角也弹一个提示窗（外观跟请假页那套一致）"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+
                     <TextBlock Text="正文是静止的一行，不滚动：字比画面宽就只显示得下的一部分，末尾收成省略号，但会整句念完。停留时间按「字数 × 遍数 ÷ 语速 + 2 秒」估，再套上面的最长时间——画面一收宿主就清空语音队列，所以估短了会把句子截断，宁可放宽。"
                                FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
                     <TextBlock Text="重复遍数只改朗读的那份文本，画面上还是原文那一句（宿主把显示文本和朗读文本分成两个字段）。念完一遍接着念下一遍，中间靠句末标点断开；原文没带标点会补一个句号，只为停顿，画面看不到它。"

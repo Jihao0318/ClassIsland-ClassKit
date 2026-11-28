@@ -1,5 +1,5 @@
 <Window
-    x:Class="RemoteSpeak.Views.LeaveToastWindow"
+    x:Class="RemoteSpeak.Views.ToastWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="今日请假"

@@ -58,6 +58,10 @@ public partial class Settings : ObservableObject
     [ObservableProperty]
     private int _repeatTimes = 1;
 
+    /// <summary>远程喊话进来时，在右下角也弹一个提示窗。</summary>
+    [ObservableProperty]
+    private bool _speakToastEnabled = true;
+
     /// <summary>请假模块的全局设置。名单和请假记录在 leaves.json，不在这里。</summary>
     [ObservableProperty]
     private LeaveSettings _leave = new();

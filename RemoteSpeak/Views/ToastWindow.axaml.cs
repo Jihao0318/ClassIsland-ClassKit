@@ -19,14 +19,14 @@ namespace RemoteSpeak.Views;
 /// ExtendClientArea + NoChrome + TransparencyLevelHint=AcrylicBlur，
 /// 内容放在圆角 Border 里，标题栏自己画、自己接管拖动。
 /// </summary>
-public partial class LeaveToastWindow : Window
+public partial class ToastWindow : Window
 {
     private readonly System.Timers.Timer _tick = new(1000);
     private readonly int _totalSeconds;
     private int _leftSeconds;
     private bool _paused;
 
-    public LeaveToastWindow()
+    public ToastWindow()
     {
         InitializeComponent();
         _totalSeconds = 8;
@@ -34,23 +34,32 @@ public partial class LeaveToastWindow : Window
         WireUp();
     }
 
-    public LeaveToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings settings)
+    public ToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings look)
+        : this(
+            string.IsNullOrWhiteSpace(look.ToastTitle) ? "今日请假" : look.ToastTitle.Trim(),
+            today.Count == 0
+                ? look.AllClearText
+                : string.Join("\n", today.Select(record =>
+                {
+                    var reason = LeaveReasons.ToLabel(record.Reason);
+                    return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
+                })),
+            look)
+    {
+    }
+
+    /// <summary>通用：任意标题 + 正文，外观沿用请假页那套设置。</summary>
+    public ToastWindow(string title, string body, LeaveSettings look)
     {
         InitializeComponent();
 
-        _totalSeconds = Math.Clamp(settings.ToastSeconds, 3, 60);
+        _totalSeconds = Math.Clamp(look.ToastSeconds, 3, 60);
         _leftSeconds = _totalSeconds;
 
-        TitleText.Text = string.IsNullOrWhiteSpace(settings.ToastTitle) ? "今日请假" : settings.ToastTitle.Trim();
-        NamesText.Text = today.Count == 0
-            ? settings.AllClearText
-            : string.Join("\n", today.Select(record =>
-            {
-                var reason = LeaveReasons.ToLabel(record.Reason);
-                return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
-            }));
+        TitleText.Text = string.IsNullOrWhiteSpace(title) ? "提示" : title;
+        NamesText.Text = body;
 
-        ApplyAppearance(settings);
+        ApplyAppearance(look);
         WireUp();
     }
 

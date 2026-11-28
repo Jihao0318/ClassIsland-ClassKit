@@ -26,7 +26,7 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private readonly IExactTimeService _exactTime;
     private readonly ILogger<LeaveNotificationProvider> _logger;
 
-    private LeaveToastWindow? _toast;
+    private ToastWindow? _toast;
 
     public LeaveNotificationProvider(
         ILessonsService lessons,
@@ -109,7 +109,7 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             try
             {
                 _toast?.Close();
-                _toast = new LeaveToastWindow(today, _settings.Leave);
+                _toast = new ToastWindow(today, _settings.Leave);
                 _toast.Show();
             }
             catch (Exception ex)
