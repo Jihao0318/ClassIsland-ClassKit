@@ -672,6 +672,15 @@ Check("没人请假不播", !Announce(true, false, 0));
 Check("同课连堂不播", !Announce(true, true, 2));
 Check("有人请假且不是连堂就播", Announce(true, false, 2));
 
+bool Full(bool inClass, TimeSpan until, TimeSpan since, int total) =>
+    RemoteSpeak.Services.LeaveDisplayPolicy.IsFullWindow(inClass, until, since, total);
+
+Check("铃前一半以内完整显示", Full(false, TimeSpan.FromMinutes(1), TimeSpan.Zero, 3));
+Check("铃前超过一半就折叠", !Full(false, TimeSpan.FromMinutes(2.5), TimeSpan.Zero, 3));
+Check("铃后一半以内还完整", Full(true, TimeSpan.Zero, TimeSpan.FromMinutes(1), 3));
+Check("铃后超过一半就折叠", !Full(true, TimeSpan.Zero, TimeSpan.FromMinutes(1.6), 3));
+Check("课时设为 0 就永远折叠", !Full(false, TimeSpan.FromSeconds(10), TimeSpan.Zero, 0));
+
 var badPath = TmpFile("broken.json");
 File.WriteAllText(badPath, "{ 这不是 json");
 var brokenStore = new RemoteSpeak.Services.LeaveStore(badPath);

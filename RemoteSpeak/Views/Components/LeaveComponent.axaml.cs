@@ -119,18 +119,17 @@ public partial class LeaveComponent : ComponentBase
             return true;
         }
 
-        if (_lessons.CurrentState == TimeState.OnClass)
-        {
-            return false;
-        }
+        var inClass = _lessons.CurrentState == TimeState.OnClass;
+        var now = _exactTime?.GetCurrentLocalDateTime() ?? DateTime.Now;
+        // StartTime 是当天的时间点（TimeSpan），不是 DateTime。
+        var sinceStart = inClass
+            ? now.TimeOfDay - _lessons.CurrentTimeLayoutItem.StartTime
+            : TimeSpan.Zero;
 
-        var minutes = _leaveSettings.FullBeforeClassMinutes;
-        if (minutes <= 0)
-        {
-            return false;
-        }
-
-        var left = _lessons.OnClassLeftTime;
-        return left > TimeSpan.Zero && left <= TimeSpan.FromMinutes(minutes);
+        return LeaveDisplayPolicy.IsFullWindow(
+            inClass,
+            _lessons.OnClassLeftTime,
+            sinceStart,
+            _leaveSettings.FullBeforeClassMinutes);
     }
 }

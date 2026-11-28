@@ -83,23 +83,61 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private IReadOnlyList<LeaveRecord> Today() =>
         _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
-    private void Show(IReadOnlyList<LeaveRecord> today) => ShowText(LeaveAnnouncePolicy.BuildSpeech(today));
+    private void Show(IReadOnlyList<LeaveRecord> today) =>
+        ShowText(LeaveAnnouncePolicy.BuildSpeech(today), FormatNames(today));
 
-    private void ShowText(string speech)
+    /// <summary>正文里滚动的就是这份名单：名字，有原因就带括号。</summary>
+    private static string FormatNames(IReadOnlyList<LeaveRecord> today) =>
+        string.Join(" ", today.Select(record =>
+        {
+            var reason = LeaveReasons.ToLabel(record.Reason);
+            return reason.Length > 0 ? $"{record.Name}({reason})" : record.Name;
+        }));
+
+    private void ShowText(string speech, string? displayText = null)
     {
         var times = _settings.Leave.AnnounceTimes;
+        var duration = _settings.EstimateOverlayDuration(speech, times);
 
-        ShowNotification(new NotificationRequest
+        // 遮罩只露一下「请假」，名单交给正文；遮罩段不出声，免得「请假」被当成一句话念。
+        var mask = NotificationContent.CreateTwoIconsMask(
+            "请假",
+            hasRightIcon: false,
+            factory: content =>
+            {
+                content.Duration = TimeSpan.FromSeconds(2);
+                content.IsSpeechEnabled = false;
+                content.SpeechContent = string.Empty;
+            });
+
+        var text = displayText ?? speech;
+        NotificationContent overlay;
+        if (_settings.Leave.UseRollingOverlay)
         {
-            MaskContent = NotificationContent.CreateTwoIconsMask(
-                "请假",
-                hasRightIcon: false,
+            overlay = NotificationContent.CreateRollingTextContent(
+                text,
+                duration,
+                repeatCount: 1,
                 factory: content =>
                 {
                     content.IsSpeechEnabled = true;
                     content.SpeechContent = SpeakScript.SpeechText(speech, times);
-                    content.Duration = _settings.EstimateOverlayDuration(speech, times);
-                }),
+                });
+        }
+        else
+        {
+            overlay = NotificationContent.CreateSimpleTextContent(text, content =>
+            {
+                content.IsSpeechEnabled = true;
+                content.SpeechContent = SpeakScript.SpeechText(speech, times);
+                content.Duration = duration;
+            });
+        }
+
+        ShowNotification(new NotificationRequest
+        {
+            MaskContent = mask,
+            OverlayContent = overlay,
         });
     }
 

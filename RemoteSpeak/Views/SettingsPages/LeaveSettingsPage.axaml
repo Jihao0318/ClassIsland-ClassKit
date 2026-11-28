@@ -201,8 +201,8 @@
                         <fa:NumberBox Width="140" Minimum="0" Maximum="60" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.FullBeforeClassMinutes, Mode=TwoWay}" />
-                        <TextBlock Text="分钟（在上课前），之后只显示姓氏"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="分钟：以打铃为中点，铃前一半、铃后一半；其余时间只显示姓氏"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -236,6 +236,14 @@
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.NoonBoundaryHour, Mode=TwoWay}" />
                         <TextBlock Text="点，默认 12" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="滚动显示" Width="88" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.UseRollingOverlay, Mode=TwoWay}"
+                                      OnContent="名单滚动播放" OffContent="静态一行" />
+                        <TextBlock Text="关掉就用普通正文，不动画"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
