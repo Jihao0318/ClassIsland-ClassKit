@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
+using ClassIsland.Core;
 using Avalonia.Threading;
 using Avalonia.Animation;
 using RemoteSpeak.Models;
@@ -52,7 +54,11 @@ public partial class LeaveToastWindow : Window
         WireUp();
     }
 
-    /// <summary>尺寸按比例放大，外观固定成白色的 Windows 亚克力。</summary>
+    /// <summary>
+    /// 尺寸按比例放大；配色两种来源：
+    ///   跟随岛上 —— 直接从主窗口那层 Border.line-background 读出当前底色、不透明度、圆角；
+    ///   白色亚克力 —— AcrylicBlur 上盖 91% 白。
+    /// </summary>
     private void ApplyAppearance(LeaveSettings settings)
     {
         var scale = Math.Clamp(settings.ToastScale, 60, 250) / 100.0;
@@ -67,20 +73,29 @@ public partial class LeaveToastWindow : Window
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
-        RootBorder.CornerRadius = new CornerRadius(12 * scale);
+        RootBorder.BorderThickness = new Thickness(1);
+        RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
 
         if (settings.ToastStyle == 0)
         {
-            // 跟随岛上：用主窗口那层 SmokeFillColor，主题也跟着宿主走。
+            // 岛不是亚克力：窗口只做透明，底色是一层带不透明度的实色 + 1px 描边 + 投影。
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
             RequestedThemeVariant = null;
-            RootBorder.Background = TryGetThemeBrush("SmokeFillColorDefaultBrush")
-                                    ?? new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x20, 0x20));
+
+            var look = ReadIslandLook();
+            RootBorder.Background = look.Background;
+            RootBorder.CornerRadius = new CornerRadius(look.CornerRadius);
+            RootBorder.BorderBrush = TryGetThemeBrush("ControlElevationBorderBrush")
+                                     ?? new SolidColorBrush(Colors.Black, 0.1);
         }
         else
         {
-            // 白色亚克力：固定浅色主题，磨砂层叠一层半透明白。
+            // 白色亚克力：真磨砂，底色再盖一层足够实的白，不然字发飘。
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur };
             RequestedThemeVariant = ThemeVariant.Light;
-            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xC2, 0xFF, 0xFF, 0xFF));
+            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
+            RootBorder.CornerRadius = new CornerRadius(12 * scale);
+            RootBorder.BorderBrush = new SolidColorBrush(Colors.Black, 0.10);
         }
 
         if (!settings.ToastAcrylic)
@@ -94,6 +109,48 @@ public partial class LeaveToastWindow : Window
             Background = opaque;
             RootBorder.Background = opaque;
         }
+    }
+
+    /// <summary>读主窗口上那层岛的当前外观：底色、不透明度、圆角。</summary>
+    private (IBrush Background, double CornerRadius) ReadIslandLook()
+    {
+        var fallbackBrush = TryGetThemeBrush("SolidBackgroundFillColorSecondaryBrush")
+                            ?? new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x20, 0x20));
+
+        var main = AppBase.Current?.MainWindow;
+        if (main is null)
+        {
+            return (fallbackBrush, 12);
+        }
+
+        // 视觉树里找岛那层背景（ClassIsland 的 Border.line-background）
+        var island = main.GetVisualDescendants()
+            .OfType<Border>()
+            .FirstOrDefault(border => border.Classes.Contains("line-background"));
+
+        if (island == null)
+        {
+            return (fallbackBrush, 12);
+        }
+
+        var radius = island.CornerRadius.TopLeft;
+        return (WithOpacity(island.Background ?? fallbackBrush, island.Opacity), radius > 0 ? radius : 12);
+    }
+
+    /// <summary>
+    /// 岛是把 Opacity 设在整层 Border 上的；我们的 Border 里还有文字，
+    /// 所以把不透明度乘进底色本身，别让字一起变淡。
+    /// </summary>
+    private static IBrush WithOpacity(IBrush brush, double opacity)
+    {
+        if (brush is ISolidColorBrush solid)
+        {
+            var color = solid.Color;
+            var alpha = (byte)Math.Clamp(color.A * Math.Clamp(opacity, 0, 1), 0, 255);
+            return new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B), solid.Opacity);
+        }
+
+        return brush;
     }
 
     private void WireUp()
