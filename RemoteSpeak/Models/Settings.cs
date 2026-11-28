@@ -58,6 +58,10 @@ public partial class Settings : ObservableObject
     [ObservableProperty]
     private int _repeatTimes = 1;
 
+    /// <summary>请假模块的全局设置。名单和请假记录在 leaves.json，不在这里。</summary>
+    [ObservableProperty]
+    private LeaveSettings _leave = new();
+
     private static readonly int[] SnapshotResolutions = [360, 720, 1080];
 
     /// <summary>NumberBox 被清空时会被绑成 0，这里挡回去，免得服务起在无效端口上。</summary>
@@ -116,6 +120,8 @@ public partial class Settings : ObservableObject
         SnapshotDeviceId = SnapshotDeviceId?.Trim() ?? "";
         SnapshotResolution = Array.IndexOf(SnapshotResolutions, SnapshotResolution) >= 0 ? SnapshotResolution : 720;
         RepeatTimes = Math.Clamp(RepeatTimes, 1, 5);
+        Leave ??= new LeaveSettings();
+        Leave.FixUp();
     }
 
     /// <summary>

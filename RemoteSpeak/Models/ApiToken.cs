@@ -9,6 +9,7 @@ public enum TokenUseKind
 {
     Speak,
     Snapshot,
+    Leave,
 }
 
 /// <summary>
@@ -38,6 +39,10 @@ public sealed partial class ApiToken : ObservableObject
     [ObservableProperty]
     private bool _allowSnapshot = true;
 
+    /// <summary>是否允许 GET/PUT /leave 查改请假。</summary>
+    [ObservableProperty]
+    private bool _allowLeave = true;
+
     /// <summary>旧版「只通知不朗读」字段，只在迁移时读一次，之后恒为 false。</summary>
     [ObservableProperty]
     private bool _notifyOnly;
@@ -54,13 +59,15 @@ public sealed partial class ApiToken : ObservableObject
 
     public int TodaySnapshotCount { get; set; }
 
+    public int TodayLeaveCount { get; set; }
+
     public string UsageDate { get; set; } = "";
 
     /// <summary>设置页那一行说明：播报和取景分开数，最后什么时候用过。</summary>
     [JsonIgnore]
     public string UsageText => LastUsedAt == null
         ? "还没用过"
-        : $"播报 {TodaySpeakCount} · 取景 {TodaySnapshotCount} · 最近 {LastUsedAt:MM-dd HH:mm}";
+        : $"播报 {TodaySpeakCount} · 取景 {TodaySnapshotCount} · 考勤 {TodayLeaveCount} · 最近 {LastUsedAt:MM-dd HH:mm}";
 
     /// <summary>由插件入口在 UI 线程上接过去，负责刷新界面并保存统计。</summary>
     [JsonIgnore]
@@ -75,15 +82,20 @@ public sealed partial class ApiToken : ObservableObject
             UsageDate = today;
             TodaySpeakCount = 0;
             TodaySnapshotCount = 0;
+            TodayLeaveCount = 0;
         }
 
-        if (kind == TokenUseKind.Speak)
+        switch (kind)
         {
-            TodaySpeakCount++;
-        }
-        else
-        {
-            TodaySnapshotCount++;
+            case TokenUseKind.Speak:
+                TodaySpeakCount++;
+                break;
+            case TokenUseKind.Snapshot:
+                TodaySnapshotCount++;
+                break;
+            case TokenUseKind.Leave:
+                TodayLeaveCount++;
+                break;
         }
 
         LastUsedAt = DateTime.Now;

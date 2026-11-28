@@ -77,8 +77,13 @@ public class Plugin : PluginBase
         var log = new RequestLog(LogPath);
         log.Load();
 
+        // 请假数据单独一个文件：名单和记录每天在变，跟 settings.json 的保存链路分开更清楚
+        var leaveStore = new LeaveStore(Path.Combine(PluginConfigFolder, "leaves.json"));
+        leaveStore.Load();
+
         services.AddSingleton(Settings);
         services.AddSingleton(log);
+        services.AddSingleton(leaveStore);
         services.AddSingleton<CameraSnapshotter>();
         // 提醒提供方只注册为 IHostedService，具体类型拿不到，用这个单例把实例递出来。
         services.AddSingleton<SpeakState>();

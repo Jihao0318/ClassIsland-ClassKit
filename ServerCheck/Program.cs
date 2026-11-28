@@ -649,6 +649,57 @@ brokenStore.ReplaceStudents([" 张三 ", "张三", "", "李四"]);
 Check("名单去空白去重", string.Join("|", brokenStore.Students) == "张三|李四",
     string.Join("|", brokenStore.Students));
 
+// 10. 请假权限与设置钳制
+var leaveToken = new RemoteSpeak.Models.ApiToken();
+Check("新 token 默认有考勤权限", leaveToken.AllowLeave);
+leaveToken.RecordUse(RemoteSpeak.Models.TokenUseKind.Leave);
+Check("考勤调用单独计数", leaveToken.TodayLeaveCount == 1, leaveToken.TodayLeaveCount.ToString());
+Check("设置页统计里能看到考勤", leaveToken.UsageText.Contains("考勤 1"), leaveToken.UsageText);
+
+var leaveSettings = new RemoteSpeak.Models.Settings { Leave = { AnnounceTimes = 9, NoonBoundaryHour = 99 } };
+leaveSettings.FixUp();
+Check("朗读遍数越界钳到 5", leaveSettings.Leave.AnnounceTimes == 5, leaveSettings.Leave.AnnounceTimes.ToString());
+Check("分界小时越界钳回 12", leaveSettings.Leave.NoonBoundaryHour == 12, leaveSettings.Leave.NoonBoundaryHour.ToString());
+Check("旧配置缺 Leave 字段时补上", new RemoteSpeak.Models.Settings().Leave != null);
+
+// 11. 请求解析：查询串与请求体
+var leaveToday = new DateTime(2026, 11, 27, 9, 0, 0);
+var weekQuery = RemoteSpeak.Services.LeaveQuery.Parse(null, leaveToday);
+Check("缺省范围是一整周（周一到周日）",
+    weekQuery.Error == null
+    && weekQuery.From.DayOfWeek == DayOfWeek.Monday
+    && weekQuery.To.DayOfWeek == DayOfWeek.Sunday
+    && weekQuery.To.DayNumber - weekQuery.From.DayNumber == 6,
+    $"{weekQuery.From:yyyy-MM-dd}~{weekQuery.To:yyyy-MM-dd}");
+Check("今天落在缺省范围里",
+    weekQuery.From <= DateOnly.FromDateTime(leaveToday) && DateOnly.FromDateTime(leaveToday) <= weekQuery.To);
+
+var explicitQuery = RemoteSpeak.Services.LeaveQuery.Parse("?from=2026-11-24&to=2026-11-30", leaveToday);
+Check("显式范围原样采用",
+    explicitQuery.Error == null && explicitQuery.From == new DateOnly(2026, 11, 24) && explicitQuery.To == new DateOnly(2026, 11, 30),
+    explicitQuery.Error);
+Check("只给 from 算写错", RemoteSpeak.Services.LeaveQuery.Parse("?from=2026-11-24", leaveToday).Error != null);
+Check("日期格式错要报错", RemoteSpeak.Services.LeaveQuery.Parse("?from=2026/11/24&to=2026-11-30", leaveToday).Error != null);
+Check("from 晚于 to 要报错", RemoteSpeak.Services.LeaveQuery.Parse("?from=2026-11-30&to=2026-11-24", leaveToday).Error != null);
+Check("范围超过 31 天要报错",
+    RemoteSpeak.Services.LeaveQuery.Parse("?from=2026-11-01&to=2026-12-31", leaveToday).Error != null);
+
+var goodPut = RemoteSpeak.Services.LeavePutRequest.Parse(
+    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-11-27\",\"period\":\"PM\",\"reason\":\"病假\"},{\"name\":\"李四\",\"date\":\"2026-11-28\"}]}");
+Check("合法请求解析成功", goodPut.Error == null && goodPut.Items.Count == 2, goodPut.Error);
+Check("period 大小写不敏感", goodPut.Items[0].Period == RemoteSpeak.Models.LeavePeriod.Pm, goodPut.Items[0].Period.ToString());
+Check("period 缺省是全天", goodPut.Items[1].Period == RemoteSpeak.Models.LeavePeriod.Full);
+Check("坏 JSON 报错", RemoteSpeak.Services.LeavePutRequest.Parse("{").Error != null);
+Check("items 不是数组报错", RemoteSpeak.Services.LeavePutRequest.Parse("{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":{}}").Error != null);
+Check("清空用空数组", RemoteSpeak.Services.LeavePutRequest.Parse(
+    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[]}").Error == null);
+Check("period 乱写报错", RemoteSpeak.Services.LeavePutRequest.Parse(
+    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-11-27\",\"period\":\"half\"}]}").Error != null);
+Check("日期不在范围内报错", RemoteSpeak.Services.LeavePutRequest.Parse(
+    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-12-01\"}]}").Error != null);
+Check("缺 name 报错", RemoteSpeak.Services.LeavePutRequest.Parse(
+    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"date\":\"2026-11-27\"}]}").Error != null);
+
 Directory.Delete(tmpDir, true);
 }
 

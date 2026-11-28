@@ -23,6 +23,14 @@ public sealed class RemoteSpeakServer : IDisposable
     /// <summary>取景回调；没接上时 /snapshot 一律回 503。</summary>
     private readonly Func<CancellationToken, Task<SnapshotFrame>>? _onSnapshot;
 
+    /// <summary>请假读取回调，返回现成的 JSON；没接上时 /leave 一律回 503。</summary>
+    private readonly Func<DateOnly, DateOnly, string>? _onGetLeave;
+
+    /// <summary>请假提交回调；没接上时 /leave 一律回 503。</summary>
+    private readonly Func<LeavePutRequest, LeavePutReply>? _onPutLeave;
+
+    private readonly Func<DateTime> _clock;
+
     private readonly RequestLog _log;
 
     private readonly object _sync = new();
@@ -50,12 +58,21 @@ public sealed class RemoteSpeakServer : IDisposable
     public RemoteSpeakServer(
         Func<string, int?, SpeakOptions, Task<bool>> onText,
         RequestLog log,
-        Func<CancellationToken, Task<SnapshotFrame>>? onSnapshot = null)
+        Func<CancellationToken, Task<SnapshotFrame>>? onSnapshot = null,
+        Func<DateOnly, DateOnly, string>? onGetLeave = null,
+        Func<LeavePutRequest, LeavePutReply>? onPutLeave = null,
+        Func<DateTime>? clock = null)
     {
         _onText = onText;
         _log = log;
         _onSnapshot = onSnapshot;
+        _onGetLeave = onGetLeave;
+        _onPutLeave = onPutLeave;
+        _clock = clock ?? (() => DateTime.Now);
     }
+
+    /// <summary>当前时间。宿主传进来的委托走校时后的时间，测试里可以传固定的。</summary>
+    private DateTime Now() => _clock();
 
     /// <summary>正在监听的前缀；没起来时为空。</summary>
     public string Address { get; private set; } = string.Empty;
@@ -340,6 +357,12 @@ public sealed class RemoteSpeakServer : IDisposable
                 return;
             }
 
+            if (path == "/leave")
+            {
+                await HandleLeaveAsync(request, response).ConfigureAwait(false);
+                return;
+            }
+
             if (path != "/speak")
             {
                 await FailAsync(request, response, HttpStatusCode.NotFound, "没有这个接口").ConfigureAwait(false);
@@ -503,6 +526,84 @@ public sealed class RemoteSpeakServer : IDisposable
         await response.OutputStream.WriteAsync(frame.Jpeg, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 请假接口：GET 读一段日期，PUT 整体替换这段日期。
+    /// 权限单列一档（考勤），没配置任何 token 时和别的接口一样不校验。
+    /// </summary>
+    private async Task HandleLeaveAsync(HttpListenerRequest request, HttpListenerResponse response)
+    {
+        if (_onGetLeave == null || _onPutLeave == null)
+        {
+            await FailAsync(request, response, HttpStatusCode.ServiceUnavailable, "请假功能不可用").ConfigureAwait(false);
+            return;
+        }
+
+        var check = CheckToken(request, needNotify: false, needSpeak: false, needSnapshot: false, needLeave: true);
+        if (!check.Accepted)
+        {
+            await FailAsync(
+                request,
+                response,
+                check.Forbidden ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized,
+                check.Forbidden ? "这个 Token 没有考勤权限" : "Token 不对").ConfigureAwait(false);
+            return;
+        }
+
+        var who = check.Token == null ? "" : $" · token={check.Token.Name}";
+
+        if (request.HttpMethod == "GET")
+        {
+            var query = LeaveQuery.Parse(request.Url?.Query, Now());
+            if (query.Error != null)
+            {
+                await FailAsync(request, response, HttpStatusCode.BadRequest, query.Error).ConfigureAwait(false);
+                return;
+            }
+
+            var json = _onGetLeave(query.From, query.To);
+            check.Token?.RecordUse(TokenUseKind.Leave);
+            _log.AddRequest("HTTP 200", $"GET /leave{who} · {query.From:yyyy-MM-dd}~{query.To:yyyy-MM-dd}");
+            await WriteAsync(response, HttpStatusCode.OK, json).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.HttpMethod != "PUT")
+        {
+            await FailAsync(request, response, HttpStatusCode.MethodNotAllowed, "请用 GET 或 PUT").ConfigureAwait(false);
+            return;
+        }
+
+        if (request.ContentLength64 > MaxBodyBytes)
+        {
+            await FailAsync(request, response, HttpStatusCode.RequestEntityTooLarge, "请求体太长了").ConfigureAwait(false);
+            return;
+        }
+
+        string body;
+        using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
+        {
+            body = await reader.ReadToEndAsync().ConfigureAwait(false);
+        }
+
+        var put = LeavePutRequest.Parse(body);
+        if (put.Error != null)
+        {
+            await FailAsync(request, response, HttpStatusCode.BadRequest, put.Error).ConfigureAwait(false);
+            return;
+        }
+
+        var reply = _onPutLeave(put);
+        if (!reply.Ok)
+        {
+            await FailAsync(request, response, HttpStatusCode.BadRequest, reply.Error ?? "请假数据不合法").ConfigureAwait(false);
+            return;
+        }
+
+        check.Token?.RecordUse(TokenUseKind.Leave);
+        _log.AddRequest("HTTP 200", $"PUT /leave{who} · {put.From:yyyy-MM-dd}~{put.To:yyyy-MM-dd} · {reply.Count} 条");
+        await WriteAsync(response, HttpStatusCode.OK, $"{{\"ok\":true,\"count\":{reply.Count}}}").ConfigureAwait(false);
+    }
+
     /// <summary>探活是网页轮询用的，一秒内重复的只留一行，不然列表会被它刷满。</summary>
     private void LogHealth(HttpListenerRequest request, string path)
     {
@@ -540,7 +641,8 @@ public sealed class RemoteSpeakServer : IDisposable
         HttpListenerRequest request,
         bool needNotify,
         bool needSpeak,
-        bool needSnapshot)
+        bool needSnapshot,
+        bool needLeave = false)
     {
         var active = _tokens.Where(t => t.Enabled && t.Value.Length > 0).ToList();
         if (active.Count == 0)
@@ -558,7 +660,8 @@ public sealed class RemoteSpeakServer : IDisposable
         // 能朗读就默认能弹通知；这里再兜一层，防止手改配置文件把通知关掉。
         if ((needNotify && !(token.AllowNotify || token.AllowSpeak))
             || (needSpeak && !token.AllowSpeak)
-            || (needSnapshot && !token.AllowSnapshot))
+            || (needSnapshot && !token.AllowSnapshot)
+            || (needLeave && !token.AllowLeave))
         {
             return new TokenCheck(token, false, true);
         }
@@ -587,6 +690,7 @@ public sealed class RemoteSpeakServer : IDisposable
             notify = token?.AllowNotify ?? true,
             speak = token?.AllowSpeak ?? true,
             snapshot = token?.AllowSnapshot ?? true,
+            leave = token?.AllowLeave ?? true,
         });
         await WriteAsync(response, HttpStatusCode.OK, json).ConfigureAwait(false);
     }
@@ -618,7 +722,7 @@ public sealed class RemoteSpeakServer : IDisposable
     {
         // 网页里的 fetch 打本地端口必然过 CORS 这一关，缺了这些头浏览器就直接拦掉。
         response.AddHeader("Access-Control-Allow-Origin", "*");
-        response.AddHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
+        response.AddHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS");
         response.AddHeader("Access-Control-Allow-Headers", "Content-Type, X-Token");
         response.AddHeader("Access-Control-Max-Age", "600");
     }

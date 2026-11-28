@@ -1,3 +1,5 @@
+using System.Text.Json;
+using ClassIsland.Core.Abstractions.Services;
 using Microsoft.Extensions.Hosting;
 using RemoteSpeak.Models;
 
@@ -13,16 +15,26 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
     private readonly Settings _settings;
     private readonly RequestLog _log;
     private readonly CameraSnapshotter _camera;
+    private readonly LeaveStore _leaves;
+    private readonly IExactTimeService _exactTime;
     private readonly RemoteSpeakServer _server;
     private readonly object _sync = new();
 
-    public RemoteSpeakHostService(SpeakState state, Settings settings, RequestLog log, CameraSnapshotter camera)
+    public RemoteSpeakHostService(
+        SpeakState state,
+        Settings settings,
+        RequestLog log,
+        CameraSnapshotter camera,
+        LeaveStore leaves,
+        IExactTimeService exactTime)
     {
         _state = state;
         _settings = settings;
         _log = log;
         _camera = camera;
-        _server = new RemoteSpeakServer(Speak, log, Capture);
+        _leaves = leaves;
+        _exactTime = exactTime;
+        _server = new RemoteSpeakServer(Speak, log, Capture, GetLeave, PutLeave, () => _exactTime.GetCurrentLocalDateTime());
         // 后台自己恢复（重绑定成功、监听中断）也要反映到设置页，不能只在改设置时更新一次。
         _server.Changed += (_, _) => _state.SetStatus(_server.Address, _server.LastError);
     }
@@ -93,6 +105,48 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
 
             _state.SetStatus(_server.Address, error);
         }
+    }
+
+    /// <summary>请假读取：这段日期的记录 + 全班名单，拼成手机端直接渲染的 JSON。</summary>
+    private string GetLeave(DateOnly from, DateOnly to)
+    {
+        var items = _leaves.ForRange(from, to).Select(r => new
+        {
+            name = r.Name,
+            date = r.Date.ToString("yyyy-MM-dd"),
+            period = r.Period switch
+            {
+                LeavePeriod.Am => "am",
+                LeavePeriod.Pm => "pm",
+                _ => "full",
+            },
+            reason = r.Reason,
+        });
+
+        var today = DateOnly.FromDateTime(_exactTime.GetCurrentLocalDateTime());
+        return JsonSerializer.Serialize(new
+        {
+            ok = true,
+            from = from.ToString("yyyy-MM-dd"),
+            to = to.ToString("yyyy-MM-dd"),
+            today = today.ToString("yyyy-MM-dd"),
+            students = _leaves.Students,
+            items,
+        });
+    }
+
+    /// <summary>请假提交：整体替换这段日期。校验失败原样交回原因，由 HTTP 层回 400。</summary>
+    private LeavePutReply PutLeave(LeavePutRequest request)
+    {
+        if (!_leaves.ReplaceRange(request.From, request.To, request.Items))
+        {
+            return new LeavePutReply(
+                false,
+                LeaveStore.Validate(request.From, request.To, request.Items) ?? "请假数据不合法",
+                0);
+        }
+
+        return new LeavePutReply(true, null, _leaves.ForRange(request.From, request.To).Count);
     }
 
     /// <summary>

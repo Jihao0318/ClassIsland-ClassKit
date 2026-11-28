@@ -20,6 +20,8 @@
     <Compile Include="..\RemoteSpeak\Models\Settings.cs" />
     <Compile Include="..\RemoteSpeak\Models\ApiToken.cs" />
     <Compile Include="..\RemoteSpeak\Models\SpeakOptions.cs" />
+    <Compile Include="..\RemoteSpeak\Models\LeaveSettings.cs" />
+    <Compile Include="..\RemoteSpeak\Services\LeaveRequest.cs" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
   </ItemGroup>
 </Project>
