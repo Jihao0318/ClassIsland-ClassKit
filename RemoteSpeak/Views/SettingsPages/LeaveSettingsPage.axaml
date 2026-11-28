@@ -8,51 +8,91 @@
     xmlns:local="clr-namespace:RemoteSpeak.Views.SettingsPages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     d:DataContext="{d:DesignInstance local:LeaveSettingsPage}"
-    d:DesignHeight="900"
+    d:DesignHeight="1100"
     d:DesignWidth="800"
     mc:Ignorable="d">
 
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
-            <!-- ===== 添加请假 ===== -->
-            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE710;}"
-                                 Header="添加请假"
-                                 Description="选学生、选日期段、选时段。已经有的同一天记录会被覆盖。"
+            <!-- ===== 发送请假请求 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE724;}"
+                                 Header="发送请假请求"
+                                 Description="填写学生姓名并指定周次、星期与请假时段后直接写入。"
                                  IsExpanded="True">
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="学生" Width="72" VerticalAlignment="Center" />
-                        <TextBox x:Name="NameBox" Width="220" Watermark="姓名" />
+                <StackPanel Spacing="18" Margin="0,10,0,0">
+
+                    <!-- 步骤 1 -->
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="10" Width="20" Height="20"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="1" FontSize="11" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Border>
+                            <TextBlock Text="学生姓名" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="无需提前建表，支持空格或逗号分隔多个姓名"
+                                       FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBox x:Name="NameBox" Watermark="请输入请假学生姓名，例如：陈思远" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="日期" Width="72" VerticalAlignment="Center" />
-                        <CalendarDatePicker x:Name="FromPicker" Width="180" />
-                        <TextBlock Text="到" VerticalAlignment="Center" />
-                        <CalendarDatePicker x:Name="ToPicker" Width="180" />
-                        <TextBlock Text="同一天就填一样的两个日期"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- 步骤 2 -->
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="10" Width="20" Height="20"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="2" FontSize="11" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Border>
+                            <TextBlock Text="选择哪一周的礼拜几" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DatePreviewTextBlock"
+                                       FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="0">
+                            <ToggleButton x:Name="ThisWeekToggle" Content="本周"
+                                          Padding="18,7" CornerRadius="8,0,0,8"
+                                          IsChecked="True" Click="WeekToggle_OnClick" />
+                            <ToggleButton x:Name="NextWeekToggle" Content="下一周"
+                                          Padding="18,7" CornerRadius="0,8,8,0"
+                                          Click="WeekToggle_OnClick" />
+                        </StackPanel>
+
+                        <Grid x:Name="WeekdayGrid" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="时段" Width="72" VerticalAlignment="Center" />
-                        <RadioButton x:Name="FullRadio" GroupName="LeavePeriod" Content="全天" IsChecked="True" />
-                        <RadioButton x:Name="AmRadio" GroupName="LeavePeriod" Content="上午" />
-                        <RadioButton x:Name="PmRadio" GroupName="LeavePeriod" Content="下午" />
-                        <TextBlock Text="只在判断今天要不要显示时用，岛上不显示"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- 步骤 3 -->
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="10" Width="20" Height="20"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="3" FontSize="11" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Border>
+                            <TextBlock Text="请假时段" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="单人单日仅保留最新一条时段记录"
+                                       FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Grid x:Name="PeriodGrid" ColumnDefinitions="*,*,*" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="原因" Width="72" VerticalAlignment="Center" />
-                        <TextBox x:Name="ReasonBox" Width="220" Watermark="病假/事假，可不填" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="添加" Click="ButtonAddLeave_OnClick" />
-                        <TextBlock x:Name="AddResultTextBlock" FontSize="12" Opacity="0.6"
-                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <!-- 发送 -->
+                    <StackPanel Spacing="8">
+                        <Button x:Name="SubmitButton"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Padding="14" FontSize="14" FontWeight="SemiBold"
+                                Content="发送请假请求"
+                                Click="ButtonAddLeave_OnClick" />
+                        <TextBlock x:Name="AddResultTextBlock" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>
             </fa:SettingsExpander>
