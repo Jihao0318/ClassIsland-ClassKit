@@ -44,12 +44,13 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         _lessons.OnClass += OnClass;
     }
 
-    /// <summary>设置页的测试按钮直接调这个：绕过节流，立刻播一条。</summary>
-    public void AnnounceNow()
+    /// <summary>设置页的测试按钮直接调这个：绕过节流，立刻播一条。没人请假就念一句测试词。</summary>
+    public void AnnounceTest()
     {
         var today = Today();
         if (today.Count == 0)
         {
+            ShowText("请假播报测试。");
             return;
         }
 
@@ -90,9 +91,10 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private IReadOnlyList<LeaveRecord> Today() =>
         _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
-    private void Show(IReadOnlyList<LeaveRecord> today)
+    private void Show(IReadOnlyList<LeaveRecord> today) => ShowText(LeaveAnnouncePolicy.BuildSpeech(today));
+
+    private void ShowText(string speech)
     {
-        var speech = LeaveAnnouncePolicy.BuildSpeech(today);
         var times = _settings.Leave.AnnounceTimes;
 
         ShowNotification(new NotificationRequest

@@ -50,59 +50,38 @@
                 </StackPanel>
             </fa:SettingsExpander>
 
-            <!-- ===== 添加请假 ===== -->
-            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE710;}"
-                                 Header="添加请假"
-                                 Description="一次选一段日期，不用一天一天点。周末自动跳过。"
-                                 IsExpanded="True">
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="学生" Width="88" VerticalAlignment="Center" />
-                        <TextBox x:Name="NameBox" Width="200" Watermark="姓名" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="从" Width="88" VerticalAlignment="Center" />
-                        <CalendarDatePicker x:Name="FromPicker" Width="180" />
-                        <TextBlock Text="到" VerticalAlignment="Center" />
-                        <CalendarDatePicker x:Name="ToPicker" Width="180" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="时段" Width="88" VerticalAlignment="Center" />
-                        <ComboBox x:Name="PeriodCombo" Width="120" HorizontalAlignment="Left" />
-                        <TextBlock Text="原因" VerticalAlignment="Center" />
-                        <TextBox x:Name="ReasonBox" Width="180" Watermark="病假/事假，可不填" />
-                    </StackPanel>
-
-                    <TextBlock Text="起止之间只算周一到周五：选周一到周五就是整周，选连着三天就是连着请三天；只请某两天就分两次加。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-
-                    <Button Content="添加" Click="ButtonAddLeave_OnClick" HorizontalAlignment="Left" />
-
-                    <TextBlock x:Name="AddResultTextBlock" FontSize="12" TextWrapping="Wrap" />
-                </StackPanel>
-            </fa:SettingsExpander>
-
-            <!-- ===== 本周请假 ===== -->
+            <!-- ===== 请假表 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE787;}"
-                                 Header="本周请假"
-                                 Description="一行一个学生，一格一天。点有颜色那格可以删掉。"
+                                 Header="请假表"
+                                 Description="一行一个学生，一列一天。点格子切换：无 → 全天 → 上午 → 下午 → 无。"
                                  IsExpanded="True">
-                <StackPanel Spacing="8" Margin="0,8,0,0">
+                <StackPanel Spacing="10" Margin="0,8,0,0">
+
+                    <!-- 周切换 -->
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Button Grid.Column="0" Content="‹ 上一周" Click="ButtonPrevWeek_OnClick" />
+                        <TextBlock x:Name="WeekRangeTextBlock" Grid.Column="1"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" />
+                        <Button Grid.Column="2" Content="下一周 ›" Click="ButtonNextWeek_OnClick" />
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="NameBox" Width="200" Watermark="学生姓名" />
+                        <Button Content="加到表里" Click="ButtonAddName_OnClick" />
+                        <TextBlock Text="先填名字，再点格子"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
                     <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Padding="12,10">
-                        <StackPanel Spacing="6">
-                            <Grid x:Name="WeekGrid" />
-                            <TextBlock x:Name="WeekEmptyText"
-                                       Text="本周还没有请假记录。"
-                                       FontSize="12" Opacity="0.6" IsVisible="False" />
-                        </StackPanel>
+                            Padding="10,8">
+                        <Grid x:Name="LeaveGrid" />
                     </Border>
-                    <TextBlock Text="今天那一列会标出来；上午/下午请假的格子上写着对应时段。"
+
+                    <TextBlock Text="周末照常可以请；课表里周六周日有课的班直接按天算。"
                                FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
                 </StackPanel>
             </fa:SettingsExpander>
@@ -110,7 +89,7 @@
             <!-- ===== 上课朗读 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE767;}"
                                  Header="上课朗读"
-                                 Description="每天第一次上课时念一遍今天的名单，默认关。">
+                                 Description="上课提醒念完后接着念请假名单，默认关。">
                 <fa:SettingsExpander.Footer>
                     <ToggleSwitch IsChecked="{Binding Settings.Leave.AnnounceEnabled, Mode=TwoWay}"
                                   OffContent="不朗读" OnContent="朗读" />
@@ -147,7 +126,7 @@
                                    FontSize="12" Opacity="0.6" VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="测试会立刻按当前名单念一遍，不受「今天已经念过」限制；没人请假时念「今天没有人请假」。"
+                    <TextBlock Text="测试不受总开关、同课连堂、今天有没有念过影响，随时能听一遍；今天没人请假就念一句测试词。"
                                FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
 
                     <TextBlock Text="岛上只显示此刻还在请假的：上午请假的人过了分界点自动不显示，下午请假的在分界点前不显示，全天的一直在。"
