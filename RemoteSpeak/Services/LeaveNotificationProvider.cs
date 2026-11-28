@@ -110,29 +110,14 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
                 content.SpeechContent = string.Empty;
             });
 
+        // 正文就是一行静态文本：跟远程喊话一样定在那儿，下面的进度条自己走。
         var text = displayText ?? speech;
-        NotificationContent overlay;
-        if (_settings.Leave.UseRollingOverlay)
+        var overlay = NotificationContent.CreateSimpleTextContent(text, content =>
         {
-            overlay = NotificationContent.CreateRollingTextContent(
-                text,
-                duration,
-                repeatCount: 1,
-                factory: content =>
-                {
-                    content.IsSpeechEnabled = true;
-                    content.SpeechContent = SpeakScript.SpeechText(speech, times);
-                });
-        }
-        else
-        {
-            overlay = NotificationContent.CreateSimpleTextContent(text, content =>
-            {
-                content.IsSpeechEnabled = true;
-                content.SpeechContent = SpeakScript.SpeechText(speech, times);
-                content.Duration = duration;
-            });
-        }
+            content.IsSpeechEnabled = true;
+            content.SpeechContent = SpeakScript.SpeechText(speech, times);
+            content.Duration = duration;
+        });
 
         ShowNotification(new NotificationRequest
         {

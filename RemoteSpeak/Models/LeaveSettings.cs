@@ -31,9 +31,6 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private bool _announceEnabled;
 
-    /// <summary>播报时名单用滚动条显示；关掉就用一行静态文本。</summary>
-    [ObservableProperty]
-    private bool _useRollingOverlay = true;
 
     /// <summary>朗读念几遍，1-5。</summary>
     [ObservableProperty]

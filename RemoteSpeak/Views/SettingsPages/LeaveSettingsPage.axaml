@@ -238,14 +238,6 @@
                         <TextBlock Text="点，默认 12" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="滚动显示" Width="88" VerticalAlignment="Center" />
-                        <ToggleSwitch IsChecked="{Binding Settings.Leave.UseRollingOverlay, Mode=TwoWay}"
-                                      OnContent="名单滚动播放" OffContent="静态一行" />
-                        <TextBlock Text="关掉就用普通正文，不动画"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
-
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="测试朗读" Click="ButtonTestAnnounce_OnClick" />
                         <TextBlock x:Name="AnnounceResultTextBlock" FontSize="12" Opacity="0.6"
