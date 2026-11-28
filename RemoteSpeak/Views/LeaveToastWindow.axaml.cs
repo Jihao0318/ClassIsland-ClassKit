@@ -69,18 +69,28 @@ public partial class LeaveToastWindow : Window
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
         RootBorder.CornerRadius = new CornerRadius(12 * scale);
 
-        // 强行用浅色主题，磨砂层叠一层半透明白，出来就是 Windows 那种白色亚克力。
-        RequestedThemeVariant = ThemeVariant.Light;
-
-        if (settings.ToastAcrylic)
+        if (settings.ToastStyle == 0)
         {
-            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xC2, 0xFF, 0xFF, 0xFF));
+            // 跟随岛上：用主窗口那层 SmokeFillColor，主题也跟着宿主走。
+            RequestedThemeVariant = null;
+            RootBorder.Background = TryGetThemeBrush("SmokeFillColorDefaultBrush")
+                                    ?? new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x20, 0x20));
         }
         else
         {
+            // 白色亚克力：固定浅色主题，磨砂层叠一层半透明白。
+            RequestedThemeVariant = ThemeVariant.Light;
+            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xC2, 0xFF, 0xFF, 0xFF));
+        }
+
+        if (!settings.ToastAcrylic)
+        {
             // 低对比度壁纸下磨砂反而糊字，关掉就是普通不透明窗。
             TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
-            var opaque = new SolidColorBrush(Color.Parse("#F3F3F3"));
+            var opaque = TryGetThemeBrush("SolidBackgroundFillColorBaseBrush")
+                         ?? new SolidColorBrush(settings.ToastStyle == 0
+                             ? Color.Parse("#FF202020")
+                             : Color.Parse("#FFF3F3F3"));
             Background = opaque;
             RootBorder.Background = opaque;
         }

@@ -60,6 +60,10 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _toastScale = 160;
 
+    /// <summary>0 = 跟随岛上（主窗口）样式，1 = 白色亚克力。</summary>
+    [ObservableProperty]
+    private int _toastStyle;
+
     /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
     [ObservableProperty]
     private int _fullBeforeClassMinutes = 3;
@@ -81,6 +85,7 @@ public partial class LeaveSettings : ObservableObject
         FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
         ToastSeconds = Math.Clamp(ToastSeconds, 3, 60);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
+        ToastStyle = ToastStyle is 0 or 1 ? ToastStyle : 0;
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();
     }
 }

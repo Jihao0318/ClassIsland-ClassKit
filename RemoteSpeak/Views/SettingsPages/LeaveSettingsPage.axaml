@@ -250,6 +250,14 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="提示窗样式" Width="88" VerticalAlignment="Center" />
+                        <ComboBox Width="200" SelectedIndex="{Binding Settings.Leave.ToastStyle, Mode=TwoWay}">
+                            <ComboBoxItem Content="跟随岛上样式" />
+                            <ComboBoxItem Content="白色亚克力" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="显示比例" Width="88" VerticalAlignment="Center" />
                         <fa:NumberBox Width="110" Minimum="60" Maximum="250" SmallChange="10"
                                       SpinButtonPlacementMode="Inline"
