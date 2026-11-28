@@ -750,7 +750,7 @@ public sealed class RemoteSpeakServer : IDisposable
     {
         // 网页里的 fetch 打本地端口必然过 CORS 这一关，缺了这些头浏览器就直接拦掉。
         response.AddHeader("Access-Control-Allow-Origin", "*");
-        response.AddHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS");
+        response.AddHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
         response.AddHeader("Access-Control-Allow-Headers", "Content-Type, X-Token");
         response.AddHeader("Access-Control-Max-Age", "600");
     }

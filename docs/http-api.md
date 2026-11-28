@@ -203,7 +203,7 @@ if (shot.ok) document.querySelector("#cam").src = URL.createObjectURL(await shot
 
 ```
 Access-Control-Allow-Origin: *
-Access-Control-Allow-Methods: POST, GET, PUT, DELETE, OPTIONS
+Access-Control-Allow-Methods: POST, GET, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, X-Token
 Access-Control-Max-Age: 600
 ```
