@@ -40,6 +40,11 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
     public async Task SpeakAsync(string text, int? apiRepeat, SpeakOptions options)
     {
         var times = SpeakRequest.ResolveRepeat(apiRepeat, _settings.RepeatTimes);
+        // 全局关了语音就一律按「只通知」走：提醒和右下角窗口照旧，不出声。
+        if (!_settings.SpeakSpeechEnabled)
+        {
+            options = options with { NotifyOnly = true };
+        }
         // 发送要落到宿主的 UI 线程上：ShowNotification 往下会碰提醒窗口的控件，
         // 在线程池上调偶尔能过，偶尔就是跨线程异常，没必要赌。
         await Dispatcher.UIThread.InvokeAsync(() =>

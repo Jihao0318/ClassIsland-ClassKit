@@ -224,6 +224,14 @@
 
                 <StackPanel Spacing="12" Margin="0,8,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="朗读语音" Width="88" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.AnnounceSpeechEnabled, Mode=TwoWay}"
+                                      OnContent="念出来" OffContent="静音" />
+                        <TextBlock Text="关掉只弹提醒和右下角窗口，不念"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="念几遍" Width="88" VerticalAlignment="Center" />
                         <fa:NumberBox Width="140" Minimum="1" Maximum="5" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"

@@ -59,6 +59,14 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="朗读语音" Width="116" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.SpeakSpeechEnabled, Mode=TwoWay}"
+                                      OnContent="念出来" OffContent="静音" />
+                        <TextBlock Text="关掉只弹提醒和右下角窗口，不念"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="右下角提示" Width="116" VerticalAlignment="Center" />
                         <ToggleSwitch IsChecked="{Binding Settings.SpeakToastEnabled, Mode=TwoWay}"
                                       OnContent="弹出" OffContent="不弹" />

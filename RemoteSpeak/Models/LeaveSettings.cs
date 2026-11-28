@@ -27,9 +27,13 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _maxNames = 6;
 
-    /// <summary>上课播报请假的总开关。</summary>
+    /// <summary>上课播报请假的总开关（提醒 + 右下角窗口）。</summary>
     [ObservableProperty]
     private bool _announceEnabled;
+
+    /// <summary>播报时是否出声；关掉只弹提醒和窗口，不念。</summary>
+    [ObservableProperty]
+    private bool _announceSpeechEnabled = true;
 
 
     /// <summary>朗读念几遍，1-5。</summary>

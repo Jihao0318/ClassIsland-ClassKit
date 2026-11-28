@@ -132,6 +132,7 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     {
         var times = _settings.Leave.AnnounceTimes;
         var duration = _settings.EstimateOverlayDuration(speech, times);
+        var speak = _settings.Leave.AnnounceSpeechEnabled;
 
         // 遮罩只露一下「请假」，名单交给正文；遮罩段不出声，免得「请假」被当成一句话念。
         var mask = NotificationContent.CreateTwoIconsMask(
@@ -148,8 +149,8 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         var text = displayText ?? speech;
         var overlay = NotificationContent.CreateSimpleTextContent(text, content =>
         {
-            content.IsSpeechEnabled = true;
-            content.SpeechContent = SpeakScript.SpeechText(speech, times);
+            content.IsSpeechEnabled = speak;
+            content.SpeechContent = speak ? SpeakScript.SpeechText(speech, times) : string.Empty;
             content.Duration = duration;
         });
 

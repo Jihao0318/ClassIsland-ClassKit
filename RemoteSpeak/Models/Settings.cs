@@ -62,6 +62,10 @@ public partial class Settings : ObservableObject
     [ObservableProperty]
     private bool _speakToastEnabled = true;
 
+    /// <summary>远程喊话是否出声；关掉只弹提醒和窗口，不念。</summary>
+    [ObservableProperty]
+    private bool _speakSpeechEnabled = true;
+
     /// <summary>远程喊话提示窗停留多少秒。</summary>
     [ObservableProperty]
     private int _speakToastSeconds = 10;
