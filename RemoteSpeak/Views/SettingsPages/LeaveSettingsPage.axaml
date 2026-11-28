@@ -238,6 +238,24 @@
                         <TextBlock Text="点，默认 12" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
                     </StackPanel>
 
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="右下角提示" Width="88" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastEnabled, Mode=TwoWay}"
+                                      OnContent="弹出" OffContent="不弹" />
+                        <fa:NumberBox Width="110" Minimum="3" Maximum="60" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.ToastSeconds, Mode=TwoWay}" />
+                        <TextBlock Text="秒后收起，鼠标停上去暂停；和中间的提醒并存"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="提示窗标题" Width="88" VerticalAlignment="Center" />
+                        <TextBox Width="200" Text="{Binding Settings.Leave.ToastTitle, Mode=TwoWay}" Watermark="今日请假" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastAcrylic, Mode=TwoWay}"
+                                      OnContent="亚克力" OffContent="不透明" />
+                    </StackPanel>
+
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="测试朗读" Click="ButtonTestAnnounce_OnClick" />
                         <TextBlock x:Name="AnnounceResultTextBlock" FontSize="12" Opacity="0.6"

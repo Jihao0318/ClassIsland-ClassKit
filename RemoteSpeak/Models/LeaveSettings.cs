@@ -40,6 +40,22 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _noonBoundaryHour = 12;
 
+    /// <summary>播报时在右下角弹一个提示窗（和中间的提醒并存）。</summary>
+    [ObservableProperty]
+    private bool _toastEnabled = true;
+
+    /// <summary>提示窗停留多少秒后自动收起。</summary>
+    [ObservableProperty]
+    private int _toastSeconds = 8;
+
+    /// <summary>提示窗标题。</summary>
+    [ObservableProperty]
+    private string _toastTitle = "今日请假";
+
+    /// <summary>提示窗是否用亚克力磨砂；关掉就是不透明窗。</summary>
+    [ObservableProperty]
+    private bool _toastAcrylic = true;
+
     /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
     [ObservableProperty]
     private int _fullBeforeClassMinutes = 3;
@@ -59,6 +75,7 @@ public partial class LeaveSettings : ObservableObject
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
         FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
-        FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
+        ToastSeconds = Math.Clamp(ToastSeconds, 3, 60);
+        ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();
     }
 }

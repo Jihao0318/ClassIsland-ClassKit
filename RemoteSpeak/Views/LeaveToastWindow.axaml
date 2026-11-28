@@ -1,0 +1,64 @@
+<Window
+    x:Class="RemoteSpeak.Views.LeaveToastWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="今日请假"
+    Width="380"
+    SizeToContent="Height"
+    MaxHeight="360"
+    CanResize="False"
+    ShowInTaskbar="False"
+    Topmost="True"
+    WindowStartupLocation="Manual"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaChromeHints="NoChrome"
+    ExtendClientAreaTitleBarHeightHint="-1"
+    TransparencyLevelHint="AcrylicBlur"
+    Background="Transparent"
+    Opacity="0">
+
+    <Border x:Name="RootBorder"
+            CornerRadius="12"
+            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+            Padding="20,14,16,18">
+        <Grid RowDefinitions="Auto,*">
+            <!-- 标题栏：拖动区域 + 右上角关闭 -->
+            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <TextBlock x:Name="TitleText"
+                           Grid.Column="0"
+                           Text="今日请假"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <Button x:Name="CloseButton"
+                        Grid.Column="1"
+                        Content="✕"
+                        FontSize="12"
+                        Width="28" Height="28"
+                        Padding="0"
+                        CornerRadius="4"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                    <Button.Styles>
+                        <Style Selector="Button:pointerover">
+                            <Setter Property="Background" Value="#E81123" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Style>
+                    </Button.Styles>
+                </Button>
+            </Grid>
+
+            <!-- 名单 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="NamesText"
+                           FontSize="14"
+                           LineHeight="22"
+                           TextWrapping="Wrap" />
+            </ScrollViewer>
+        </Grid>
+    </Border>
+
+</Window>

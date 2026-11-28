@@ -1,8 +1,10 @@
+using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Abstractions.Services.NotificationProviders;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Models.Notification;
 using RemoteSpeak.Models;
+using RemoteSpeak.Views;
 using Microsoft.Extensions.Logging;
 
 namespace RemoteSpeak.Services;
@@ -23,6 +25,8 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private readonly Settings _settings;
     private readonly IExactTimeService _exactTime;
     private readonly ILogger<LeaveNotificationProvider> _logger;
+
+    private LeaveToastWindow? _toast;
 
     public LeaveNotificationProvider(
         ILessonsService lessons,
@@ -83,8 +87,38 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private IReadOnlyList<LeaveRecord> Today() =>
         _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
-    private void Show(IReadOnlyList<LeaveRecord> today) =>
+    private void Show(IReadOnlyList<LeaveRecord> today)
+    {
+        ShowToast(today);
         ShowText(LeaveAnnouncePolicy.BuildSpeech(today), FormatNames(today));
+    }
+
+    /// <summary>
+    /// 右下角提示窗：和中间的提醒并存，互不影响。关了开关就只发提醒。
+    /// 窗口要在 UI 线程上建，从课表事件里过来时不一定在 UI 线程。
+    /// </summary>
+    private void ShowToast(IReadOnlyList<LeaveRecord> today)
+    {
+        if (!_settings.Leave.ToastEnabled || today.Count == 0)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                _toast?.Close();
+                _toast = new LeaveToastWindow(today, _settings.Leave);
+                _toast.Show();
+            }
+            catch (Exception ex)
+            {
+                // 弹不出窗口不能影响播报。
+                _logger.LogError(ex, "显示请假提示窗失败");
+            }
+        });
+    }
 
     /// <summary>正文里滚动的就是这份名单：名字，有原因就带括号。</summary>
     private static string FormatNames(IReadOnlyList<LeaveRecord> today) =>
