@@ -15,33 +15,6 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
-            <!-- ===== 功能入口 ===== -->
-            <Button HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="16,12"
-                    Margin="0,0,0,8"
-                    Command="{x:Static ci:UriNavigationCommands.UriNavigationCommand}"
-                    CommandParameter="classisland://app/settings/seewo.remotespeak.speak?ci_keepHistory=true">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="远程喊话" FontWeight="SemiBold" />
-                    <TextBlock Text="遮罩文字、朗读语速、重复遍数、摄像头取景"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                </StackPanel>
-            </Button>
-
-            <Button HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="16,12"
-                    Margin="0,0,0,8"
-                    Command="{x:Static ci:UriNavigationCommands.UriNavigationCommand}"
-                    CommandParameter="classisland://app/settings/seewo.remotespeak.leave?ci_keepHistory=true">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="请假名单" FontWeight="SemiBold" />
-                    <TextBlock Text="谁请假了、请几天、岛上怎么显示、上课要不要念一遍"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                </StackPanel>
-            </Button>
-
             <!-- ===== HTTP 服务 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE4D0;}"
                                  Header="HTTP 服务"

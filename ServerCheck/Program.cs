@@ -647,9 +647,6 @@ var brokenStore = new RemoteSpeak.Services.LeaveStore(badPath);
 brokenStore.Load();
 Check("坏文件不拖崩，读成空数据", brokenStore.ForRange(leaveMonday, leaveSunday).Count == 0);
 Check("坏文件改名留档", File.Exists(badPath + ".bad"));
-brokenStore.ReplaceStudents([" 张三 ", "张三", "", "李四"]);
-Check("名单去空白去重", string.Join("|", brokenStore.Students) == "张三|李四",
-    string.Join("|", brokenStore.Students));
 
 // 10. 请假权限与设置钳制
 var leaveToken = new RemoteSpeak.Models.ApiToken();

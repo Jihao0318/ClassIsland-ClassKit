@@ -130,7 +130,6 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
             from = from.ToString("yyyy-MM-dd"),
             to = to.ToString("yyyy-MM-dd"),
             today = today.ToString("yyyy-MM-dd"),
-            students = _leaves.Students,
             items,
         });
     }

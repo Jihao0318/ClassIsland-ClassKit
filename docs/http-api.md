@@ -101,7 +101,6 @@ X-Token: 你的Token
   "from": "2026-11-24",
   "to": "2026-11-30",
   "today": "2026-11-28",
-  "students": ["张三", "李四", "王五"],
   "items": [
     { "name": "张三", "date": "2026-11-27", "period": "full", "reason": "病假" }
   ]

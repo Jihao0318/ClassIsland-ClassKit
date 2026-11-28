@@ -1,6 +1,6 @@
 id: seewo.remotespeak
-name: 远程播报
-description: 在本机开一个 HTTP 接口，网页 POST 文本就让 ClassIsland 弹出通知并朗读；还能 GET 一帧摄像头画面。
+name: 班级管理
+description: 在本机开一个 HTTP 接口：网页 POST 文本就让 ClassIsland 弹出通知并朗读，还能 GET 一帧摄像头画面；另外把每天的请假名单挂到主界面上。
 entranceAssembly: "RemoteSpeak.dll"
 apiVersion: 2.0.0.0
 version: 1.3.2.0

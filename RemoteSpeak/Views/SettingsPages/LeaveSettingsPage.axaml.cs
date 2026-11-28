@@ -1,6 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
+using FluentAvalonia.UI.Controls;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Attributes;
@@ -12,8 +17,8 @@ using RemoteSpeak.Services;
 namespace RemoteSpeak.Views.SettingsPages;
 
 /// <summary>
-/// 请假功能的设置页：维护名单、按日期段添加请假、看本周、设朗读。
-/// 手机端走 HTTP 改的是同一份数据，两边看到的东西一致。
+/// 请假页：按日期段添加、用一张周表看全周、设朗读。
+/// 表是横的（一行一个学生、一格一天），因为一周七天并排看比一列日期好认。
 /// </summary>
 [SettingsPageInfo(
     "seewo.remotespeak.leave",
@@ -42,9 +47,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
         PeriodCombo.SelectedIndex = 0;
         FromPicker.SelectedDate = DateTime.Today;
         ToPicker.SelectedDate = DateTime.Today;
-        RosterBox.Text = string.Join(Environment.NewLine, Store.Students);
         Store.Changed += OnStoreChanged;
-        RefreshStudents();
         RefreshWeek();
     }
 
@@ -54,38 +57,14 @@ public partial class LeaveSettingsPage : SettingsPageBase
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnStoreChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
-    {
-        RefreshStudents();
-        RefreshWeek();
-    });
-
-    private void RefreshStudents()
-    {
-        var names = Store.Students.ToList();
-        var picked = StudentCombo.SelectedItem as string;
-        StudentCombo.ItemsSource = names;
-        StudentCombo.SelectedItem = picked != null && names.Contains(picked) ? picked : names.FirstOrDefault();
-    }
-
-    private void ButtonSaveRoster_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var names = (RosterBox.Text ?? "")
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => s.Length > 0);
-
-        Store.ReplaceStudents(names);
-        RosterBox.Text = string.Join(Environment.NewLine, Store.Students);
-        RosterHintTextBlock.Text = $"已保存 {Store.Students.Count} 个名字";
-        RefreshStudents();
-    }
+    private void OnStoreChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(RefreshWeek);
 
     private void ButtonAddLeave_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (StudentCombo.SelectedItem is not string name || name.Length == 0)
+        var name = (NameBox.Text ?? "").Trim();
+        if (name.Length == 0)
         {
-            AddResultTextBlock.Text = "先在上面「全班名单」里填几个名字。";
+            AddResultTextBlock.Text = "先填学生姓名。";
             return;
         }
 
@@ -142,33 +121,178 @@ public partial class LeaveSettingsPage : SettingsPageBase
             return;
         }
 
-        AddResultTextBlock.Text = $"已添加 {records.Count} 天：{name}（{period switch { LeavePeriod.Am => "上午", LeavePeriod.Pm => "下午", _ => "全天" }}）。";
+        AddResultTextBlock.Text = $"已添加 {records.Count} 天：{name}（{PeriodName(period)}）。";
     }
 
-    private void ButtonDeleteLeave_OnClick(object? sender, RoutedEventArgs e)
+    private async void OnCellPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is Button { Tag: LeaveEntryRow row })
+        if (sender is not Border { Tag: LeaveRecord record })
         {
-            Store.RemoveRecord(row.Record.Name, row.Record.Date);
+            return;
+        }
+
+        e.Handled = true;
+        var dialog = new ContentDialog
+        {
+            Title = "删除请假",
+            Content = $"{record.Name} 在 {record.Date:MM-dd}（{WeekdayName(record.Date.DayOfWeek)}）的请假要删掉吗？",
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            Store.RemoveRecord(record.Name, record.Date);
         }
     }
 
+    private async void ButtonTestAnnounce_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var now = ExactTime.GetCurrentLocalDateTime();
+        var text = LeaveStore.BuildAnnounce(Store.Today(now, Settings.Leave.NoonBoundaryHour));
+        if (text.Length == 0)
+        {
+            text = "今天没有人请假。";
+        }
+
+        var provider = IAppHost.TryGetService<SpeakState>()?.Provider;
+        if (provider == null)
+        {
+            AnnounceResultTextBlock.Text = "提醒提供方还没就绪，稍后再试。";
+            return;
+        }
+
+        AnnounceResultTextBlock.Text = "已发出，正在念…";
+        try
+        {
+            await provider.SpeakAsync(text, Settings.Leave.AnnounceTimes, SpeakOptions.Default);
+            AnnounceResultTextBlock.Text = "已发出测试播报。";
+        }
+        catch (Exception ex)
+        {
+            AnnounceResultTextBlock.Text = $"发不出去：{ex.Message}";
+        }
+    }
+
+    /// <summary>把这一周画成表：列是周一到周日，行是有请假的每个学生。</summary>
     private void RefreshWeek()
     {
         var today = DateOnly.FromDateTime(ExactTime.GetCurrentLocalDateTime());
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
 
-        var rows = new List<LeaveDayRow>();
+        WeekGrid.Children.Clear();
+        WeekGrid.ColumnDefinitions.Clear();
+        WeekGrid.RowDefinitions.Clear();
+
+        WeekGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        for (var i = 0; i < 7; i++)
+        {
+            WeekGrid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
+        }
+
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < 7; i++)
+        {
+            foreach (var record in Store.ForDate(monday.AddDays(i)))
+            {
+                names.Add(record.Name);
+            }
+        }
+
+        WeekGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var i = 0; i < 7; i++)
         {
             var date = monday.AddDays(i);
-            rows.Add(new LeaveDayRow(
-                $"{WeekdayName(date.DayOfWeek)} {date:MM-dd}" + (date == today ? "（今天）" : ""),
-                Store.ForDate(date).Select(r => new LeaveEntryRow(r)).ToList()));
+            WeekGrid.Children.Add(Place(new TextBlock
+            {
+                Text = i == 0 ? $"周一 {date:MM-dd}" : $"{WeekdayName(date.DayOfWeek)} {date:MM-dd}",
+                FontSize = 11,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                FontWeight = date == today ? FontWeight.SemiBold : FontWeight.Normal,
+                Opacity = date == today ? 1 : 0.65,
+                Margin = new Thickness(0, 0, 0, 6),
+            }, 0, i + 1));
         }
 
-        WeekList.ItemsSource = rows;
+        var row = 1;
+        foreach (var name in names)
+        {
+            WeekGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            WeekGrid.Children.Add(Place(new TextBlock
+            {
+                Text = name,
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 4),
+            }, row, 0));
+
+            for (var i = 0; i < 7; i++)
+            {
+                var date = monday.AddDays(i);
+                var record = Store.ForDate(date).FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
+                WeekGrid.Children.Add(Place(record == null ? EmptyCell() : LeaveCell(record), row, i + 1));
+            }
+
+            row++;
+        }
+
+        WeekEmptyText.IsVisible = names.Count == 0;
     }
+
+    private static Control Place(Control child, int row, int column)
+    {
+        Grid.SetRow(child, row);
+        Grid.SetColumn(child, column);
+        return child;
+    }
+
+    private static Control EmptyCell() => new TextBlock
+    {
+        Text = "—",
+        FontSize = 11,
+        Opacity = 0.25,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(0, 0, 0, 4),
+    };
+
+    private Control LeaveCell(LeaveRecord record)
+    {
+        var cell = new Border
+        {
+            Child = new TextBlock
+            {
+                Text = PeriodName(record.Period),
+                FontSize = 11,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+            Background = FindBrush("CardBackgroundFillColorDefaultBrush", Colors.Transparent),
+            BorderBrush = FindBrush("AccentFillColorDefaultBrush", Color.FromRgb(0x5B, 0x8D, 0xEF)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Margin = new Thickness(2, 0, 2, 4),
+            Padding = new Thickness(4, 2),
+            Tag = record,
+            Cursor = new Cursor(StandardCursorType.Hand),
+        };
+
+        cell.PointerPressed += OnCellPressed;
+        return cell;
+    }
+
+    private IBrush FindBrush(string key, Color fallback) =>
+        this.TryFindResource(key, out var value) && value is IBrush brush
+            ? brush
+            : new SolidColorBrush(fallback);
+
+    private static string PeriodName(LeavePeriod period) => period switch
+    {
+        LeavePeriod.Am => "上午",
+        LeavePeriod.Pm => "下午",
+        _ => "全天",
+    };
 
     private static string WeekdayName(DayOfWeek day) => day switch
     {
@@ -180,23 +304,4 @@ public partial class LeaveSettingsPage : SettingsPageBase
         DayOfWeek.Saturday => "周六",
         _ => "周日",
     };
-}
-
-/// <summary>一周里的一天。</summary>
-public sealed record LeaveDayRow(string Header, IReadOnlyList<LeaveEntryRow> Entries)
-{
-    public bool IsEmpty => Entries.Count == 0;
-}
-
-/// <summary>某天的一条请假。删除按钮的 Tag 绑的就是它。</summary>
-public sealed record LeaveEntryRow(LeaveRecord Record)
-{
-    public string Text => Record.Period switch
-    {
-        LeavePeriod.Am => $"{Record.Name}（上午）{Suffix()}",
-        LeavePeriod.Pm => $"{Record.Name}（下午）{Suffix()}",
-        _ => $"{Record.Name}（全天）{Suffix()}",
-    };
-
-    private string Suffix() => string.IsNullOrWhiteSpace(Record.Reason) ? "" : $" · {Record.Reason}";
 }

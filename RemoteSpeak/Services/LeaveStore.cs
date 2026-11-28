@@ -33,17 +33,6 @@ public sealed class LeaveStore
     /// <summary>数据文件路径。</summary>
     public string Path => _path;
 
-    public IReadOnlyList<string> Students
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return [.. _document.Students];
-            }
-        }
-    }
-
     /// <summary>读盘。文件不存在当空数据；解析失败把原文件改名成 .bad 留档后重建。</summary>
     public void Load()
     {
@@ -66,31 +55,6 @@ public sealed class LeaveStore
                 _document = new LeaveDocument();
             }
         }
-    }
-
-    /// <summary>整体替换名单。空名字丢掉，重复名字只留第一个。</summary>
-    public void ReplaceStudents(IEnumerable<string> names)
-    {
-        var cleaned = new List<string>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var raw in names)
-        {
-            var name = (raw ?? "").Trim();
-            if (name.Length == 0 || !seen.Add(name))
-            {
-                continue;
-            }
-
-            cleaned.Add(name);
-        }
-
-        lock (_sync)
-        {
-            _document.Students = cleaned;
-            SaveLocked();
-        }
-
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>指定日期当天的全部请假记录，按名字排序。</summary>
@@ -279,20 +243,6 @@ public sealed class LeaveStore
     private static LeaveDocument Normalize(LeaveDocument document)
     {
         document.Leaves ??= [];
-        document.Students ??= [];
-
-        var students = new List<string>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var raw in document.Students)
-        {
-            var name = (raw ?? "").Trim();
-            if (name.Length > 0 && seen.Add(name))
-            {
-                students.Add(name);
-            }
-        }
-
-        document.Students = students;
 
         var leaves = new List<LeaveRecord>();
         foreach (var record in document.Leaves)

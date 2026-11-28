@@ -38,8 +38,5 @@ public sealed class LeaveDocument
 {
     public int Version { get; set; } = 1;
 
-    /// <summary>全班名字，只用于手机端渲染勾选列表，不参与校验。</summary>
-    public List<string> Students { get; set; } = [];
-
     public List<LeaveRecord> Leaves { get; set; } = [];
 }

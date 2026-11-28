@@ -19,7 +19,7 @@ namespace RemoteSpeak.Views.SettingsPages;
 /// </summary>
 [SettingsPageInfo(
     "seewo.remotespeak.settings",
-    "远程播报",
+    "班级管理",
     "\uE4D0",
     "\uE4D0",
     SettingsPageCategory.External)]
@@ -32,8 +32,8 @@ public partial class RemoteSpeakSettingsPage : SettingsPageBase
     public Settings Settings => IAppHost.GetService<Plugin>().Settings;
 
     public string AboutText =>
-        $"远程播报\n版本：{IAppHost.GetService<Plugin>().Info.Manifest.Version}\n" +
-        $"把网页、脚本发来的文字，用 ClassIsland 自己的提醒画面和语音引擎播出来。";
+        $"班级管理\n版本：{IAppHost.GetService<Plugin>().Info.Manifest.Version}\n" +
+        $"把网页、脚本发来的文字用 ClassIsland 的提醒画面和语音引擎播出来，再把每天的请假名单挂到主界面上。";
 
     public RemoteSpeakSettingsPage()
     {
