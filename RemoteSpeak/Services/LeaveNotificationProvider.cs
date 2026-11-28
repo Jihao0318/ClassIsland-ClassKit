@@ -56,7 +56,9 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             return;
         }
 
-        Show(today);
+        // 测试按钮两个都展示一遍，方便看清长什么样，不受开关限制。
+        ShowNotification(today);
+        ShowToast(today);
     }
 
     private void OnClass(object? sender, EventArgs e)
@@ -65,17 +67,22 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         {
             var today = _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
-            var context = new LeaveAnnounceContext(
-                _settings.Leave.AnnounceEnabled,
-                IsSameSubjectAsPrevious(),
-                today.Count);
-
-            if (!LeaveAnnouncePolicy.ShouldAnnounce(context))
+            var context = new LeaveAnnounceContext(IsSameSubjectAsPrevious(), today.Count);
+            if (!LeaveAnnouncePolicy.ShouldReact(context))
             {
                 return;
             }
 
-            Show(today);
+            // 提醒和窗口是两个独立开关：可以只弹窗口不出声，也可以只发提醒。
+            if (_settings.Leave.AnnounceEnabled)
+            {
+                ShowNotification(today);
+            }
+
+            if (_settings.Leave.ToastEnabled)
+            {
+                ShowToast(today);
+            }
         }
         catch (Exception ex)
         {
@@ -87,11 +94,8 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private IReadOnlyList<LeaveRecord> Today() =>
         _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
-    private void Show(IReadOnlyList<LeaveRecord> today)
-    {
-        ShowToast(today);
+    private void ShowNotification(IReadOnlyList<LeaveRecord> today) =>
         ShowText(LeaveAnnouncePolicy.BuildSpeech(today), FormatNames(today));
-    }
 
     /// <summary>
     /// 右下角提示窗：和中间的提醒并存，互不影响。关了开关就只发提醒。
@@ -99,7 +103,7 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     /// </summary>
     private void ShowToast(IReadOnlyList<LeaveRecord> today)
     {
-        if (!_settings.Leave.ToastEnabled || today.Count == 0)
+        if (today.Count == 0)
         {
             return;
         }
@@ -125,13 +129,13 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         string.Join(" ", today.Select(record =>
         {
             var reason = LeaveReasons.ToLabel(record.Reason);
-            return reason.Length > 0 ? $"{record.Name}({reason})" : record.Name;
+            return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
         }));
 
     private void ShowText(string speech, string? displayText = null)
     {
         var times = _settings.Leave.AnnounceTimes;
-        var duration = _settings.EstimateOverlayDuration(speech, times);
+        var duration = _settings.Leave.EstimateOverlayDuration(speech, times);
         var speak = _settings.Leave.AnnounceSpeechEnabled;
 
         // 遮罩只露一下「请假」，名单交给正文；遮罩段不出声，免得「请假」被当成一句话念。

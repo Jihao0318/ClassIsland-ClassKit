@@ -4,7 +4,6 @@ namespace RemoteSpeak.Services;
 
 /// <summary>一次上课时要不要播报请假，取决于这几件事。</summary>
 public sealed record LeaveAnnounceContext(
-    bool Enabled,
     bool SameSubjectAsPrevious,
     int TodayCount);
 
@@ -13,10 +12,9 @@ public sealed record LeaveAnnounceContext(
 /// </summary>
 public static class LeaveAnnouncePolicy
 {
-    /// <summary>总开关打开、确实有人请假、且不是同课连堂，才播。</summary>
-    public static bool ShouldAnnounce(LeaveAnnounceContext context) =>
-        context.Enabled
-        && context.TodayCount > 0
+    /// <summary>有人请假、且不是同课连堂，就值得反应；提醒和窗口各自再按开关决定。</summary>
+    public static bool ShouldReact(LeaveAnnounceContext context) =>
+        context.TodayCount > 0
         && !context.SameSubjectAsPrevious;
 
     /// <summary>

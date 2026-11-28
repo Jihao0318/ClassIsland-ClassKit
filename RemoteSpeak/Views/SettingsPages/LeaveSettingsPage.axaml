@@ -232,6 +232,23 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="语速" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="110" Minimum="1" Maximum="20" SmallChange="0.5"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.WordsPerSecond, Mode=TwoWay}" />
+                        <TextBlock Text="字/秒，只用来算正文停多久"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="正文最长" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="110" Minimum="5" Maximum="600" SmallChange="5"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.MaxDurationSeconds, Mode=TwoWay}" />
+                        <TextBlock Text="秒" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="念几遍" Width="88" VerticalAlignment="Center" />
                         <fa:NumberBox Width="140" Minimum="1" Maximum="5" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"

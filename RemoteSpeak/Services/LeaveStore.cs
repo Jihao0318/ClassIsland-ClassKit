@@ -261,7 +261,7 @@ public sealed class LeaveStore
     private static string Label(LeaveRecord record, bool showReason)
     {
         var reason = LeaveReasons.ToLabel(record.Reason);
-        return showReason && reason.Length > 0 ? $"{record.Name}({reason})" : record.Name;
+        return showReason && reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
     }
 
     private static LeaveRecord Clone(LeaveRecord source) => new()

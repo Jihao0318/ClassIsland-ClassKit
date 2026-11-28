@@ -630,7 +630,7 @@ Check("超过上限就截断成 等 N 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)) == "请假:张三 等 2 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)));
 Check("开原因开关后用英文括号",
-    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假:张三(病假) 李四",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假:张三（病假） 李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
 Check("紧凑格式只留姓氏",
     RemoteSpeak.Services.LeaveStore.FormatCompact(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假:张、李",
@@ -663,14 +663,13 @@ Check("没填原因就只说名字",
     RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(noReason));
 Check("没人请假就不念", RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([]) == "");
 
-bool Announce(bool enabled, bool sameSubject, int count) =>
-    RemoteSpeak.Services.LeaveAnnouncePolicy.ShouldAnnounce(
-        new RemoteSpeak.Services.LeaveAnnounceContext(enabled, sameSubject, count));
+bool React(bool sameSubject, int count) =>
+    RemoteSpeak.Services.LeaveAnnouncePolicy.ShouldReact(
+        new RemoteSpeak.Services.LeaveAnnounceContext(sameSubject, count));
 
-Check("总开关关掉不播", !Announce(false, false, 2));
-Check("没人请假不播", !Announce(true, false, 0));
-Check("同课连堂不播", !Announce(true, true, 2));
-Check("有人请假且不是连堂就播", Announce(true, false, 2));
+Check("没人请假不反应", !React(false, 0));
+Check("同课连堂不反应", !React(true, 2));
+Check("有人请假且不是连堂就反应", React(false, 2));
 
 bool Full(bool inClass, TimeSpan until, TimeSpan since, int total) =>
     RemoteSpeak.Services.LeaveDisplayPolicy.IsFullWindow(inClass, until, since, total);

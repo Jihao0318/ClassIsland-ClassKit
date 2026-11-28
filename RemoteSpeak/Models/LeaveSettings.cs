@@ -68,9 +68,24 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _toastStyle;
 
+    /// <summary>估算请假正文停留时长用的语速（字/秒），和远程喊话那套分开。</summary>
+    [ObservableProperty]
+    private double _wordsPerSecond = 4.5;
+
+    /// <summary>请假提醒正文最长显示多少秒。</summary>
+    [ObservableProperty]
+    private int _maxDurationSeconds = 120;
+
     /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
     [ObservableProperty]
     private int _fullBeforeClassMinutes = 3;
+
+    /// <summary>按字数估算正文该停留多久，跟远程喊话那套算法一致，但参数是自己的。</summary>
+    public TimeSpan EstimateOverlayDuration(string text, int times = 1)
+    {
+        var seconds = text.Length * Math.Max(times, 1) / WordsPerSecond + 2;
+        return TimeSpan.FromSeconds(Math.Min(Math.Max(seconds, 3), MaxDurationSeconds));
+    }
 
     /// <summary>旧配置里字段缺失或被人手改成越界值时钳回来。</summary>
     public void FixUp()
@@ -87,6 +102,8 @@ public partial class LeaveSettings : ObservableObject
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
         FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
+        WordsPerSecond = WordsPerSecond is > 0.5 and < 50 ? WordsPerSecond : 4.5;
+        MaxDurationSeconds = Math.Clamp(MaxDurationSeconds, 5, 600);
         ToastSeconds = Math.Clamp(ToastSeconds, 3, 600);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
         ToastStyle = ToastStyle is 0 or 1 ? ToastStyle : 0;
