@@ -107,7 +107,7 @@ public partial class LeaveComponent : ComponentBase<LeaveComponentSettings>
         var today = _store.Today(now, noon);
         var options = Settings == null
             ? new LeaveLineOptions()
-            : new LeaveLineOptions(Settings.Prefix, Settings.ShowReason, Settings.MaxNames, Settings.ShowAllClear);
+            : new LeaveLineOptions(Settings.Prefix, Settings.ShowReason, Settings.MaxNames, Settings.AllClearText ?? "");
         Line.Text = LeaveStore.FormatLine(today, options);
     }
 }

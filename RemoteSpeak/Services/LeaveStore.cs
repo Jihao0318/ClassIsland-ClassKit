@@ -228,7 +228,7 @@ public sealed class LeaveStore
     {
         if (today.Count == 0)
         {
-            return options.ShowAllClear ? "今日全勤" : "";
+            return options.AllClearText;
         }
 
         var max = Math.Max(1, options.MaxNames);
@@ -350,4 +350,4 @@ public sealed record LeaveLineOptions(
     string Prefix = "请假：",
     bool ShowReason = false,
     int MaxNames = 6,
-    bool ShowAllClear = true);
+    string AllClearText = "全勤");

@@ -47,12 +47,12 @@
             </fa:SettingsExpander>
 
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE73E;}"
-                                 Header="没人请假时"
-                                 Description="显示「今日全勤」，或者干脆不占地方。">
-                <fa:SettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding Settings.ShowAllClear, Mode=TwoWay}"
-                                  OnContent="显示全勤" OffContent="不显示" />
-                </fa:SettingsExpander.Footer>
+                                 Header="没人请假时显示"
+                                 Description="全班到齐时岛上那一行写什么，默认「全勤」；留空就什么都不显示。"
+                                 IsExpanded="True">
+                <TextBox Text="{Binding Settings.AllClearText, Mode=TwoWay}"
+                         Watermark="全勤"
+                         Margin="0,8,0,0" />
             </fa:SettingsExpander>
 
         </StackPanel>

@@ -585,7 +585,7 @@ var d29 = new DateOnly(2026, 11, 29);
 
 Check("空数据今天没人请假", leaveStore.Today(new DateTime(2026, 11, 27, 9, 0, 0), 12).Count == 0);
 Check("空数据岛上显示全勤",
-    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions()) == "今日全勤");
+    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions()) == "全勤");
 
 var seeded = new List<RemoteSpeak.Models.LeaveRecord>
 {
@@ -632,8 +632,10 @@ Check("超过上限就截断成 等 N 人",
 Check("原因默认不显示，开了才显示",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假：张三（病假）、李四(上午)",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
-Check("没人请假且关掉全勤时返回空串",
-    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(ShowAllClear: false)) == "");
+Check("全勤文本留空时返回空串",
+    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
+Check("全勤文本可以自定义",
+    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "今天到齐了")) == "今天到齐了");
 Check("朗读稿念名字不念原因",
     RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay) == "今天请假的有：张三、李四。",
     RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay));

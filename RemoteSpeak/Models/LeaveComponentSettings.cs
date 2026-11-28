@@ -19,7 +19,10 @@ public partial class LeaveComponentSettings : ObservableObject
     [ObservableProperty]
     private int _maxNames = 6;
 
-    /// <summary>没人请假时显示「今日全勤」；关掉就整块不显示。</summary>
+    /// <summary>
+    /// 没人请假时显示的文本，默认「全勤」。留空就什么都不显示——
+    /// ClassIsland 的组件在没内容时会留一块空白，所以这里得有一行字撑着。
+    /// </summary>
     [ObservableProperty]
-    private bool _showAllClear = true;
+    private string _allClearText = "全勤";
 }
