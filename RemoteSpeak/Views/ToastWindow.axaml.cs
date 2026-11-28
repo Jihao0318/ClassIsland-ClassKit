@@ -34,7 +34,7 @@ public partial class ToastWindow : Window
         WireUp();
     }
 
-    public ToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings look, int? seconds = null)
+    public ToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings look, int? seconds = null, bool acknowledge = true)
         : this(
             string.IsNullOrWhiteSpace(look.ToastTitle) ? "今日请假" : look.ToastTitle.Trim(),
             today.Count == 0
@@ -45,14 +45,20 @@ public partial class ToastWindow : Window
                     return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
                 })),
             look,
-            seconds)
+            seconds,
+            acknowledge)
     {
     }
 
     /// <summary>通用：任意标题 + 正文，外观沿用请假页那套设置。</summary>
-    public ToastWindow(string title, string body, LeaveSettings look, int? seconds = null)
+    public ToastWindow(string title, string body, LeaveSettings look, int? seconds = null, bool acknowledge = false)
     {
         InitializeComponent();
+
+        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成右下角的按钮。
+        AckButton.IsVisible = acknowledge;
+        CloseButton.IsVisible = !acknowledge;
+        AckButton.Click += (_, _) => Close();
 
         _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 600);
         _leftSeconds = _totalSeconds;

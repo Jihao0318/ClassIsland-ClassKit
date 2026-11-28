@@ -21,7 +21,7 @@
             CornerRadius="12"
             Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
             Padding="20,14,16,18">
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,*,Auto">
             <!-- 标题栏：拖动区域 + 右上角关闭 -->
             <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
                 <TextBlock x:Name="TitleText"
@@ -58,6 +58,21 @@
                            LineHeight="22"
                            TextWrapping="Wrap" />
             </ScrollViewer>
+
+            <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
+            <Button x:Name="AckButton"
+                    Grid.Row="2"
+                    Content="我知道了"
+                    IsVisible="False"
+                    HorizontalAlignment="Right"
+                    Margin="0,14,0,0"
+                    Padding="18,8"
+                    CornerRadius="6"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    BorderThickness="0"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
         </Grid>
     </Border>
 
