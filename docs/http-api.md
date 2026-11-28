@@ -11,7 +11,8 @@
 | `POST` | `/speak` | 播报 |
 | `GET` | `/snapshot` | 取一帧本机摄像头画面（JPEG），默认关闭 |
 | `GET` | `/leave` | 查一段日期的请假名单 |
-| `PUT` | `/leave` | 整体替换一段日期的请假名单 |
+| `POST` | `/leave` | 一次写入一批人 × 一批天 |
+| `DELETE` | `/leave` | 删掉一个人一天的请假 |
 | `OPTIONS` | 任意 | CORS 预检，返回 `204` |
 
 ## 请求体
@@ -40,7 +41,7 @@
 | 通知 | 能用 `POST /speak` 弹出提醒 |
 | 朗读 | 朗读正文；关掉后 `POST /speak` 只弹提醒、不出声 |
 | 取景 | 能用 `GET /snapshot` |
-| 考勤 | 能用 `GET/PUT /leave` 查改请假 |
+| 考勤 | 能用 `GET/POST/DELETE /leave` 查、写、删请假 |
 
 请求带上那条 Token 的值：
 
@@ -82,17 +83,14 @@ X-Token: 你的Token          （设置了 Token 才需要）
 
 > 取景期间画面不会有任何屏上提示，宿主的摄像头指示灯该亮还是会亮。要不要在网页那边标一句「本教室画面已接入」，由调用方决定。
 
-## 请假 `GET/PUT /leave`
+## 请假 `GET/POST/DELETE /leave`
 
-请假按「一个人 + 一天 + 一个时段」存，一段日期就是这段时间的记录全集。客户端把一周拉下来改完整体交回，不需要逐条增删。
+请假按「一个人 + 一天 + 一个时段 + 一个原因」存。写入是一次批量提交，不用先把整周拉下来改完再交回。
 
-```
-GET /leave?from=2026-11-24&to=2026-11-30
-X-Token: 你的Token
-```
+### 读 `GET /leave?from=2026-11-24&to=2026-11-30`
 
 - 两个参数都不给：默认本周一到周日
-- 只给一个：`400`（猜一半的范围更容易改错东西）
+- 只给一个：`400`
 - 一次最多 31 天
 
 ```json
@@ -102,31 +100,42 @@ X-Token: 你的Token
   "to": "2026-11-30",
   "today": "2026-11-28",
   "items": [
-    { "name": "张三", "date": "2026-11-27", "period": "full", "reason": "病假" }
+    { "name": "张三", "date": "2026-11-27", "period": "full", "reason": "sick" }
   ]
 }
 ```
 
-`PUT /leave` 用同名的两个日期 + 这段时间的完整名单整体替换：
+- `period`：`full` / `am` / `pm`
+- `reason`：`sick`（病假）/ `personal`（事假）/ 空字符串
+
+### 写 `POST /leave`
 
 ```json
 {
-  "from": "2026-11-24",
-  "to": "2026-11-30",
-  "items": [
-    { "name": "张三", "date": "2026-11-27", "period": "am", "reason": "" }
-  ]
+  "names": ["张三", "李四"],
+  "dates": ["2026-11-27", "2026-11-28"],
+  "period": "full",
+  "reason": "sick"
 }
 ```
 
-- `period` 是 `full`（默认）、`am`（上午）、`pm`（下午），大小写不敏感
-- `items` 必须是数组，清空这段时间就传 `[]`
-- 先整体校验再改：日期不在范围内、名字为空或超过 20 字、原因超过 20 字、超过 200 条 —— 任意一条不合格整个请求 `400`，一个字节都不落盘
-- 同名同日重复提交时后者覆盖前者
-- 成功回 `200 {"ok":true,"count":2}`，岛上组件立刻刷新
+- 一次请求 = 人名 × 日期 × 同一个时段和原因
+- `names` 去重、每项 ≤ 20 字、最多 50 人；`dates` 去重、最多 31 天
+- 一共最多 200 条（人名数 × 天数）
+- `period` 缺省 `full`，`reason` 缺省空
+- 成功回 `200 {"ok":true,"count":4}`
+
+### 删 `DELETE /leave`
+
+```json
+{ "name": "张三", "date": "2026-11-27" }
+```
+
+- 有这条记录：`200 {"ok":true}`
+- 没有：`404`
 
 > [!note]
-> 范围替换是「读-改-写」：两个人同时改同一周，后提交的会覆盖先提交的。本机环回、一两个人用的场景下先按这个语义走。
+> 不再用 PUT 整体替换：批量写入 + 单条删除已经覆盖所有操作，也避免两个人同时改同一周时互相覆盖。
 
 ## 状态码
 
@@ -194,7 +203,7 @@ if (shot.ok) document.querySelector("#cam").src = URL.createObjectURL(await shot
 
 ```
 Access-Control-Allow-Origin: *
-Access-Control-Allow-Methods: POST, GET, PUT, OPTIONS
+Access-Control-Allow-Methods: POST, GET, PUT, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, X-Token
 Access-Control-Max-Age: 600
 ```

@@ -27,7 +27,9 @@ public sealed class RemoteSpeakServer : IDisposable
     private readonly Func<DateOnly, DateOnly, string>? _onGetLeave;
 
     /// <summary>请假提交回调；没接上时 /leave 一律回 503。</summary>
-    private readonly Func<LeavePutRequest, LeavePutReply>? _onPutLeave;
+    private readonly Func<LeaveAddRequest, LeaveReply>? _onAddLeave;
+
+    private readonly Func<LeaveRemoveRequest, LeaveReply>? _onRemoveLeave;
 
     private readonly Func<DateTime> _clock;
 
@@ -60,14 +62,16 @@ public sealed class RemoteSpeakServer : IDisposable
         RequestLog log,
         Func<CancellationToken, Task<SnapshotFrame>>? onSnapshot = null,
         Func<DateOnly, DateOnly, string>? onGetLeave = null,
-        Func<LeavePutRequest, LeavePutReply>? onPutLeave = null,
+        Func<LeaveAddRequest, LeaveReply>? onAddLeave = null,
+        Func<LeaveRemoveRequest, LeaveReply>? onRemoveLeave = null,
         Func<DateTime>? clock = null)
     {
         _onText = onText;
         _log = log;
         _onSnapshot = onSnapshot;
         _onGetLeave = onGetLeave;
-        _onPutLeave = onPutLeave;
+        _onAddLeave = onAddLeave;
+        _onRemoveLeave = onRemoveLeave;
         _clock = clock ?? (() => DateTime.Now);
     }
 
@@ -527,12 +531,12 @@ public sealed class RemoteSpeakServer : IDisposable
     }
 
     /// <summary>
-    /// 请假接口：GET 读一段日期，PUT 整体替换这段日期。
+    /// 请假接口：GET 读一段日期，POST 一次写一批人×一批天，DELETE 删一个人一天。
     /// 权限单列一档（考勤），没配置任何 token 时和别的接口一样不校验。
     /// </summary>
     private async Task HandleLeaveAsync(HttpListenerRequest request, HttpListenerResponse response)
     {
-        if (_onGetLeave == null || _onPutLeave == null)
+        if (_onGetLeave == null || _onAddLeave == null || _onRemoveLeave == null)
         {
             await FailAsync(request, response, HttpStatusCode.ServiceUnavailable, "请假功能不可用").ConfigureAwait(false);
             return;
@@ -567,9 +571,9 @@ public sealed class RemoteSpeakServer : IDisposable
             return;
         }
 
-        if (request.HttpMethod != "PUT")
+        if (request.HttpMethod is not ("POST" or "DELETE"))
         {
-            await FailAsync(request, response, HttpStatusCode.MethodNotAllowed, "请用 GET 或 PUT").ConfigureAwait(false);
+            await FailAsync(request, response, HttpStatusCode.MethodNotAllowed, "请用 GET、POST 或 DELETE").ConfigureAwait(false);
             return;
         }
 
@@ -585,24 +589,48 @@ public sealed class RemoteSpeakServer : IDisposable
             body = await reader.ReadToEndAsync().ConfigureAwait(false);
         }
 
-        var put = LeavePutRequest.Parse(body);
-        if (put.Error != null)
+        if (request.HttpMethod == "POST")
         {
-            await FailAsync(request, response, HttpStatusCode.BadRequest, put.Error).ConfigureAwait(false);
+            var add = LeaveAddRequest.Parse(body);
+            if (add.Error != null)
+            {
+                await FailAsync(request, response, HttpStatusCode.BadRequest, add.Error).ConfigureAwait(false);
+                return;
+            }
+
+            var reply = _onAddLeave(add);
+            if (!reply.Ok)
+            {
+                await FailAsync(request, response, HttpStatusCode.BadRequest, reply.Error ?? "请假数据不合法").ConfigureAwait(false);
+                return;
+            }
+
+            check.Token?.RecordUse(TokenUseKind.Leave);
+            _log.AddRequest("HTTP 200",
+                $"POST /leave{who} · {add.Names.Count} 人 × {add.Dates.Count} 天 · {add.Period} · {reply.Count} 条");
+            await WriteAsync(response, HttpStatusCode.OK, $"{{\"ok\":true,\"count\":{reply.Count}}}").ConfigureAwait(false);
             return;
         }
 
-        var reply = _onPutLeave(put);
-        if (!reply.Ok)
+        var remove = LeaveRemoveRequest.Parse(body);
+        if (remove.Error != null)
         {
-            await FailAsync(request, response, HttpStatusCode.BadRequest, reply.Error ?? "请假数据不合法").ConfigureAwait(false);
+            await FailAsync(request, response, HttpStatusCode.BadRequest, remove.Error).ConfigureAwait(false);
+            return;
+        }
+
+        var removed = _onRemoveLeave(remove);
+        if (!removed.Ok)
+        {
+            await FailAsync(request, response, HttpStatusCode.NotFound, removed.Error ?? "没有这条记录").ConfigureAwait(false);
             return;
         }
 
         check.Token?.RecordUse(TokenUseKind.Leave);
-        _log.AddRequest("HTTP 200", $"PUT /leave{who} · {put.From:yyyy-MM-dd}~{put.To:yyyy-MM-dd} · {reply.Count} 条");
-        await WriteAsync(response, HttpStatusCode.OK, $"{{\"ok\":true,\"count\":{reply.Count}}}").ConfigureAwait(false);
+        _log.AddRequest("HTTP 200", $"DELETE /leave{who} · {remove.Name} · {remove.Date:yyyy-MM-dd}");
+        await WriteAsync(response, HttpStatusCode.OK, "{\"ok\":true}").ConfigureAwait(false);
     }
+
 
     /// <summary>探活是网页轮询用的，一秒内重复的只留一行，不然列表会被它刷满。</summary>
     private void LogHealth(HttpListenerRequest request, string path)

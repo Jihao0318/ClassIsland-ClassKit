@@ -24,8 +24,6 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private readonly IExactTimeService _exactTime;
     private readonly ILogger<LeaveNotificationProvider> _logger;
 
-    private DateOnly? _announcedDate;
-
     public LeaveNotificationProvider(
         ILessonsService lessons,
         LeaveStore store,
@@ -61,14 +59,10 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     {
         try
         {
-            var now = _exactTime.GetCurrentLocalDateTime();
-            var day = DateOnly.FromDateTime(now);
-            var today = _store.Today(now, _settings.Leave.NoonBoundaryHour);
+            var today = _store.Today(_exactTime.GetCurrentLocalDateTime(), _settings.Leave.NoonBoundaryHour);
 
             var context = new LeaveAnnounceContext(
                 _settings.Leave.AnnounceEnabled,
-                _settings.Leave.AnnounceEveryClass,
-                _announcedDate == day,
                 IsSameSubjectAsPrevious(),
                 today.Count);
 
@@ -77,8 +71,6 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
                 return;
             }
 
-            // 先记再播：播失败也不该在同一节反复重试。
-            _announcedDate = day;
             Show(today);
         }
         catch (Exception ex)

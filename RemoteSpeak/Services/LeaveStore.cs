@@ -210,21 +210,14 @@ public sealed class LeaveStore
     public const int MaxNameLength = 20;
     public const int MaxReasonLength = 20;
 
+    /// <summary>
+    /// 岛上那一行里的一个人：只有名字，必要时加英文括号的原因。
+    /// 上午/下午不上岛——它只决定这个人此刻该不该出现。
+    /// </summary>
     private static string Label(LeaveRecord record, bool showReason)
     {
-        var text = record.Name;
-        text += record.Period switch
-        {
-            LeavePeriod.Am => "(上午)",
-            LeavePeriod.Pm => "(下午)",
-            _ => "",
-        };
-        if (showReason && !string.IsNullOrWhiteSpace(record.Reason))
-        {
-            text += $"（{record.Reason.Trim()}）";
-        }
-
-        return text;
+        var reason = LeaveReasons.ToLabel(record.Reason);
+        return showReason && reason.Length > 0 ? $"{record.Name}({reason})" : record.Name;
     }
 
     private static LeaveRecord Clone(LeaveRecord source) => new()
@@ -232,7 +225,7 @@ public sealed class LeaveStore
         Name = (source.Name ?? "").Trim(),
         Date = source.Date,
         Period = source.Period,
-        Reason = (source.Reason ?? "").Trim(),
+        Reason = LeaveReasons.Normalize(source.Reason),
     };
 
     /// <summary>读取时顺手修一遍：去掉空名字、同名同日只留最后一条、名单去重。</summary>

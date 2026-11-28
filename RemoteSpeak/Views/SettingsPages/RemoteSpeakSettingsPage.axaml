@@ -118,7 +118,7 @@
             <!-- ===== 接口 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE61C;}"
                                  Header="接口"
-                                 Description="GET /health 探活，GET /permissions 查权限，POST /speak 播报，GET /snapshot 取景（默认关），GET/PUT /leave 查改请假，OPTIONS 预检已放行。">
+                                 Description="GET /health 探活，GET /permissions 查权限，POST /speak 播报，GET /snapshot 取景（默认关），GET/POST/DELETE /leave 查、写、删请假，OPTIONS 预检已放行。">
                 <StackPanel Spacing="10" Margin="0,8,0,0">
 
                     <TextBlock Text="接口一览" FontSize="13" FontWeight="SemiBold" />
@@ -143,14 +143,14 @@
                         <TextBlock Grid.Row="4" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,8,0,0" />
                         <TextBlock Grid.Row="4" Grid.Column="2" Text="查一段日期的请假名单，?from=&amp;to= 缺省是本周；上面「请假名单」页里能看到同样的数据"
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="PUT" FontSize="12" Opacity="0.75" Margin="0,4,0,0" />
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="POST" FontSize="12" Opacity="0.75" Margin="0,4,0,0" />
                         <TextBlock Grid.Row="5" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="2" Text="整体替换这段日期的请假名单。body：{ &quot;from&quot;: &quot;2026-11-24&quot;, &quot;to&quot;: &quot;2026-11-30&quot;, &quot;items&quot;: [] }"
+                        <TextBlock Grid.Row="5" Grid.Column="2" Text="一次写入一批人 × 一批天。body：{ &quot;names&quot;: [&quot;张三&quot;], &quot;dates&quot;: [&quot;2026-11-27&quot;], &quot;period&quot;: &quot;full&quot;, &quot;reason&quot;: &quot;sick&quot; }"
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="OPTIONS" FontSize="12" Opacity="0.75" Margin="0,12,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="1" Text="任意路径" FontSize="12" Margin="0,12,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="2" Text="CORS 预检，回 204；已放行所有来源与 X-Token 头"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,12,0,0" />
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="DELETE" FontSize="12" Opacity="0.75" Margin="0,8,0,0" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,8,0,0" />
+                        <TextBlock Grid.Row="6" Grid.Column="2" Text="删掉一个人一天。body：{ &quot;name&quot;: &quot;张三&quot;, &quot;date&quot;: &quot;2026-11-27&quot; }"
+                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </Grid>
 
                     <TextBlock Text="返回码" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
@@ -168,7 +168,7 @@
                         <TextBlock Grid.Row="5" Grid.Column="0" Text="404" FontSize="12" />
                         <TextBlock Grid.Row="5" Grid.Column="1" Text="路径不存在，或者取景功能没开" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         <TextBlock Grid.Row="6" Grid.Column="0" Text="405" FontSize="12" />
-                        <TextBlock Grid.Row="6" Grid.Column="1" Text="方法不对：/speak 只收 POST，/snapshot 只收 GET，/leave 收 GET 和 PUT" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="方法不对：/speak 只收 POST，/snapshot 只收 GET，/leave 收 GET、POST、DELETE" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         <TextBlock Grid.Row="7" Grid.Column="0" Text="413" FontSize="12" />
                         <TextBlock Grid.Row="7" Grid.Column="1" Text="请求体超过 64 KB" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         <TextBlock Grid.Row="8" Grid.Column="0" Text="503" FontSize="12" />
@@ -189,7 +189,7 @@
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         <TextBlock Text="· 若 设置 → 提醒 里的「启用提醒」总开关是关的，画面会被直接丢弃，但接口照样回 202，不报错。"
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 请假按「一个人 + 一天 + 一个时段」存，PUT 是整体替换不是追加；手机端把一周拉下来改完再整份交回。"
+                        <TextBlock Text="· 请假按「一个人 + 一天」存，POST 是一次批量写入（不用先拉再交），DELETE 删单条。"
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         <TextBlock Text="· 只监听本机，其他设备连不上；跨网怎么打通由调用方自己处理。"
                                    FontSize="12" Opacity="0.7" TextWrapping="Wrap" />

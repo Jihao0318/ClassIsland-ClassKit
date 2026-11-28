@@ -39,7 +39,7 @@ public sealed partial class ApiToken : ObservableObject
     [ObservableProperty]
     private bool _allowSnapshot = true;
 
-    /// <summary>是否允许 GET/PUT /leave 查改请假。</summary>
+    /// <summary>是否允许 GET/POST/DELETE /leave 查、写、删请假。</summary>
     [ObservableProperty]
     private bool _allowLeave = true;
 

@@ -34,7 +34,14 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
         _camera = camera;
         _leaves = leaves;
         _exactTime = exactTime;
-        _server = new RemoteSpeakServer(Speak, log, Capture, GetLeave, PutLeave, () => _exactTime.GetCurrentLocalDateTime());
+        _server = new RemoteSpeakServer(
+            Speak,
+            log,
+            Capture,
+            GetLeave,
+            AddLeave,
+            RemoveLeave,
+            () => _exactTime.GetCurrentLocalDateTime());
         // 后台自己恢复（重绑定成功、监听中断）也要反映到设置页，不能只在改设置时更新一次。
         _server.Changed += (_, _) => _state.SetStatus(_server.Address, _server.LastError);
     }
@@ -134,18 +141,41 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
         });
     }
 
-    /// <summary>请假提交：整体替换这段日期。校验失败原样交回原因，由 HTTP 层回 400。</summary>
-    private LeavePutReply PutLeave(LeavePutRequest request)
+    /// <summary>一次请求写一批人 × 一批天。校验失败原样交回原因，由 HTTP 层回 400。</summary>
+    private LeaveReply AddLeave(LeaveAddRequest request)
     {
-        if (!_leaves.ReplaceRange(request.From, request.To, request.Items))
+        var dates = request.Dates.OrderBy(d => d).ToList();
+        var records = dates
+            .SelectMany(date => request.Names.Select(name => new LeaveRecord
+            {
+                Name = name,
+                Date = date,
+                Period = request.Period,
+                Reason = request.Reason,
+            }))
+            .ToList();
+
+        if (!_leaves.MergeRange(dates[0], dates[^1], records))
         {
-            return new LeavePutReply(
-                false,
-                LeaveStore.Validate(request.From, request.To, request.Items) ?? "请假数据不合法",
-                0);
+            return new LeaveReply(false, LeaveStore.Validate(dates[0], dates[^1], records) ?? "请假数据不合法", 0);
         }
 
-        return new LeavePutReply(true, null, _leaves.ForRange(request.From, request.To).Count);
+        return new LeaveReply(true, null, records.Count);
+    }
+
+    /// <summary>删掉一个人一天的请假。</summary>
+    private LeaveReply RemoveLeave(LeaveRemoveRequest request)
+    {
+        var exists = _leaves.ForDate(request.Date)
+            .Any(r => string.Equals(r.Name, request.Name, StringComparison.Ordinal));
+        if (!exists)
+        {
+            return new LeaveReply(false, $"没有 {request.Name} 在 {request.Date:yyyy-MM-dd} 的请假记录", 0);
+        }
+
+        return _leaves.RemoveRecord(request.Name, request.Date)
+            ? new LeaveReply(true, null, 1)
+            : new LeaveReply(false, "删除失败", 0);
     }
 
     /// <summary>

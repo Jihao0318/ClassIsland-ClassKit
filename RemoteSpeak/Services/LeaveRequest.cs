@@ -5,7 +5,7 @@ using RemoteSpeak.Models;
 
 namespace RemoteSpeak.Services;
 
-/// <summary>GET /leave 的查询串：要哪一段日期。解析失败时 <see cref="Error"/> 非空。</summary>
+/// <summary>GET /leave 的查询串：要哪一段日期。解析失败时 Error 非空。</summary>
 public sealed record LeaveQuery(DateOnly From, DateOnly To, string? Error)
 {
     /// <summary>
@@ -80,10 +80,18 @@ public sealed record LeaveQuery(DateOnly From, DateOnly To, string? Error)
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }
 
-/// <summary>PUT /leave 的请求体：一段日期 + 这段日期的完整名单。解析失败时 <see cref="Error"/> 非空。</summary>
-public sealed record LeavePutRequest(DateOnly From, DateOnly To, IReadOnlyList<LeaveRecord> Items, string? Error)
+/// <summary>
+/// POST /leave 的请求体：一批人 × 一批日期 × 一个时段 × 一个原因。
+/// 一次请求就是一次「发送请假请求」，不用像以前那样把整周拉下来改完再整体交回。
+/// </summary>
+public sealed record LeaveAddRequest(
+    IReadOnlyList<string> Names,
+    IReadOnlyList<DateOnly> Dates,
+    LeavePeriod Period,
+    string Reason,
+    string? Error)
 {
-    public static LeavePutRequest Parse(string body)
+    public static LeaveAddRequest Parse(string body)
     {
         JsonDocument document;
         try
@@ -92,7 +100,7 @@ public sealed record LeavePutRequest(DateOnly From, DateOnly To, IReadOnlyList<L
         }
         catch (JsonException)
         {
-            return new(default, default, [], "body 不是合法的 JSON");
+            return Fail("body 不是合法的 JSON");
         }
 
         using (document)
@@ -100,94 +108,204 @@ public sealed record LeavePutRequest(DateOnly From, DateOnly To, IReadOnlyList<L
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return new(default, default, [], "body 要是一个对象");
+                return Fail("body 要是一个对象");
             }
 
-            if (!TryReadDate(root, "from", out var from) || !TryReadDate(root, "to", out var to))
+            if (!TryReadNames(root, out var names, out var nameError))
             {
-                return new(default, default, [], "from 和 to 要是 yyyy-MM-dd");
+                return Fail(nameError!);
             }
 
-            if (!root.TryGetProperty("items", out var itemsField) || itemsField.ValueKind != JsonValueKind.Array)
+            if (!TryReadDates(root, out var dates, out var dateError))
             {
-                return new(default, default, [], "items 要是一个数组，清空就传 []");
+                return Fail(dateError!);
             }
 
-            var items = new List<LeaveRecord>();
-            foreach (var element in itemsField.EnumerateArray())
+            var period = LeavePeriod.Full;
+            if (root.TryGetProperty("period", out var periodField) && periodField.ValueKind != JsonValueKind.Null)
             {
-                if (element.ValueKind != JsonValueKind.Object)
+                if (periodField.ValueKind != JsonValueKind.String)
                 {
-                    return new(from, to, [], "items 里的每一项都要是对象");
+                    return Fail("period 只能是 full、am 或 pm");
                 }
 
-                var name = element.TryGetProperty("name", out var nameField) && nameField.ValueKind == JsonValueKind.String
-                    ? (nameField.GetString() ?? "").Trim()
-                    : "";
-                if (name.Length == 0)
+                switch ((periodField.GetString() ?? "").ToLowerInvariant())
                 {
-                    return new(from, to, [], "items 里每一项都要有 name");
+                    case "full":
+                    case "":
+                        break;
+                    case "am":
+                        period = LeavePeriod.Am;
+                        break;
+                    case "pm":
+                        period = LeavePeriod.Pm;
+                        break;
+                    default:
+                        return Fail("period 只能是 full、am 或 pm");
                 }
-
-                if (!TryReadDate(element, "date", out var date))
-                {
-                    return new(from, to, [], $"每一项的 date 要是 yyyy-MM-dd：{name}");
-                }
-
-                var period = LeavePeriod.Full;
-                if (element.TryGetProperty("period", out var periodField) && periodField.ValueKind != JsonValueKind.Null)
-                {
-                    if (periodField.ValueKind != JsonValueKind.String)
-                    {
-                        return new(from, to, [], "period 只能是 full、am 或 pm");
-                    }
-
-                    switch ((periodField.GetString() ?? "").ToLowerInvariant())
-                    {
-                        case "full":
-                        case "":
-                            period = LeavePeriod.Full;
-                            break;
-                        case "am":
-                            period = LeavePeriod.Am;
-                            break;
-                        case "pm":
-                            period = LeavePeriod.Pm;
-                            break;
-                        default:
-                            return new(from, to, [], "period 只能是 full、am 或 pm");
-                    }
-                }
-
-                var reason = element.TryGetProperty("reason", out var reasonField) && reasonField.ValueKind == JsonValueKind.String
-                    ? (reasonField.GetString() ?? "").Trim()
-                    : "";
-
-                items.Add(new LeaveRecord
-                {
-                    Name = name,
-                    Date = date,
-                    Period = period,
-                    Reason = reason,
-                });
             }
 
-            var error = LeaveStore.Validate(from, to, items);
-            return new(from, to, items, error);
+            var rawReason = root.TryGetProperty("reason", out var reasonField) && reasonField.ValueKind == JsonValueKind.String
+                ? reasonField.GetString()
+                : "";
+            var reason = LeaveReasons.Normalize(rawReason);
+            if (rawReason is not (null or "") && reason.Length == 0)
+            {
+                return Fail("reason 只能是 sick、personal 或留空");
+            }
+
+            if (names.Count * dates.Count > LeaveStore.MaxItems)
+            {
+                return Fail($"一次最多 {LeaveStore.MaxItems} 条（{names.Count} 人 × {dates.Count} 天）");
+            }
+
+            return new LeaveAddRequest(names, dates, period, reason, null);
         }
     }
 
-    private static bool TryReadDate(JsonElement element, string property, out DateOnly date)
+    private static LeaveAddRequest Fail(string error) => new([], [], LeavePeriod.Full, "", error);
+
+    private static bool TryReadNames(JsonElement root, out IReadOnlyList<string> names, out string? error)
     {
-        date = default;
-        if (!element.TryGetProperty(property, out var field) || field.ValueKind != JsonValueKind.String)
+        names = [];
+        error = null;
+
+        if (!root.TryGetProperty("names", out var field) || field.ValueKind != JsonValueKind.Array)
         {
+            error = "names 要是一个数组";
             return false;
         }
 
-        return DateOnly.TryParseExact(field.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+        var list = new List<string>();
+        foreach (var element in field.EnumerateArray())
+        {
+            if (element.ValueKind != JsonValueKind.String)
+            {
+                error = "names 里每一项都要是字符串";
+                return false;
+            }
+
+            var name = (element.GetString() ?? "").Trim();
+            if (name.Length == 0)
+            {
+                error = "名字不能为空";
+                return false;
+            }
+
+            if (name.Length > LeaveStore.MaxNameLength)
+            {
+                error = $"名字最长 {LeaveStore.MaxNameLength} 字：{name}";
+                return false;
+            }
+
+            if (!list.Contains(name, StringComparer.Ordinal))
+            {
+                list.Add(name);
+            }
+        }
+
+        if (list.Count == 0)
+        {
+            error = "至少要有一个名字";
+            return false;
+        }
+
+        if (list.Count > 50)
+        {
+            error = "一次最多 50 个人";
+            return false;
+        }
+
+        names = list;
+        return true;
+    }
+
+    private static bool TryReadDates(JsonElement root, out IReadOnlyList<DateOnly> dates, out string? error)
+    {
+        dates = [];
+        error = null;
+
+        if (!root.TryGetProperty("dates", out var field) || field.ValueKind != JsonValueKind.Array)
+        {
+            error = "dates 要是一个数组";
+            return false;
+        }
+
+        var list = new List<DateOnly>();
+        foreach (var element in field.EnumerateArray())
+        {
+            if (element.ValueKind != JsonValueKind.String ||
+                !DateOnly.TryParseExact(element.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            {
+                error = "dates 里每一项都要是 yyyy-MM-dd";
+                return false;
+            }
+
+            if (!list.Contains(date))
+            {
+                list.Add(date);
+            }
+        }
+
+        if (list.Count == 0)
+        {
+            error = "至少要有一天";
+            return false;
+        }
+
+        if (list.Count > LeaveStore.MaxRangeDays)
+        {
+            error = $"一次最多 {LeaveStore.MaxRangeDays} 天";
+            return false;
+        }
+
+        dates = list;
+        return true;
     }
 }
 
-/// <summary>PUT /leave 的处理结果。</summary>
-public readonly record struct LeavePutReply(bool Ok, string? Error, int Count);
+/// <summary>DELETE /leave 的请求体：删掉一个人一天的请假。</summary>
+public sealed record LeaveRemoveRequest(string Name, DateOnly Date, string? Error)
+{
+    public static LeaveRemoveRequest Parse(string body)
+    {
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(body);
+        }
+        catch (JsonException)
+        {
+            return new("", default, "body 不是合法的 JSON");
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return new("", default, "body 要是一个对象");
+            }
+
+            var name = root.TryGetProperty("name", out var nameField) && nameField.ValueKind == JsonValueKind.String
+                ? (nameField.GetString() ?? "").Trim()
+                : "";
+            if (name.Length == 0)
+            {
+                return new("", default, "要有 name");
+            }
+
+            if (!root.TryGetProperty("date", out var dateField) ||
+                dateField.ValueKind != JsonValueKind.String ||
+                !DateOnly.TryParseExact(dateField.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            {
+                return new(name, default, "date 要是 yyyy-MM-dd");
+            }
+
+            return new(name, date, null);
+        }
+    }
+}
+
+/// <summary>写请假、删请假的结果。</summary>
+public readonly record struct LeaveReply(bool Ok, string? Error, int Count);

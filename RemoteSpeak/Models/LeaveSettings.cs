@@ -21,7 +21,7 @@ public partial class LeaveSettings : ObservableObject
 
     /// <summary>名字后面是否带病假/事假。</summary>
     [ObservableProperty]
-    private bool _showReason;
+    private bool _showReason = true;
 
     /// <summary>最多列几个名字，超出的折成「等 N 人」。</summary>
     [ObservableProperty]
@@ -30,10 +30,6 @@ public partial class LeaveSettings : ObservableObject
     /// <summary>上课播报请假的总开关。</summary>
     [ObservableProperty]
     private bool _announceEnabled;
-
-    /// <summary>每节课都念；关掉就退回「每天第一次上课念一次」。</summary>
-    [ObservableProperty]
-    private bool _announceEveryClass = true;
 
     /// <summary>朗读念几遍，1-5。</summary>
     [ObservableProperty]

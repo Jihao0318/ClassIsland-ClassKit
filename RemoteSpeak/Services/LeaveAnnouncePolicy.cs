@@ -5,8 +5,6 @@ namespace RemoteSpeak.Services;
 /// <summary>一次上课时要不要播报请假，取决于这几件事。</summary>
 public sealed record LeaveAnnounceContext(
     bool Enabled,
-    bool EveryClass,
-    bool AlreadyAnnouncedToday,
     bool SameSubjectAsPrevious,
     int TodayCount);
 
@@ -15,15 +13,14 @@ public sealed record LeaveAnnounceContext(
 /// </summary>
 public static class LeaveAnnouncePolicy
 {
-    /// <summary>总开关、有没有人请假、是不是同课连堂、今天念过没有，全过才播。</summary>
+    /// <summary>总开关打开、确实有人请假、且不是同课连堂，才播。</summary>
     public static bool ShouldAnnounce(LeaveAnnounceContext context) =>
         context.Enabled
         && context.TodayCount > 0
-        && !context.SameSubjectAsPrevious
-        && (context.EveryClass || !context.AlreadyAnnouncedToday);
+        && !context.SameSubjectAsPrevious;
 
     /// <summary>
-    /// 朗读稿：今天张三、李四请假。没人请假返回空串。
+    /// 朗读稿：今天张三因病、李四因事请假。没人请假返回空串。
     /// 不报人数——报一遍人数再报一遍名字，等于同一件事说两遍。
     /// </summary>
     public static string BuildSpeech(IReadOnlyList<LeaveRecord> today)
@@ -33,6 +30,7 @@ public static class LeaveAnnouncePolicy
             return "";
         }
 
-        return $"今天{string.Join("、", today.Select(r => r.Name))}请假。";
+        var people = today.Select(r => r.Name + LeaveReasons.ToSpeech(r.Reason));
+        return $"今天{string.Join("、", people)}请假。";
     }
 }

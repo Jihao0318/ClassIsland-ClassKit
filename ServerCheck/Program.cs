@@ -623,37 +623,44 @@ Check("超长名字整单拒绝", !leaveStore.ReplaceRange(d27, d27,
 Check("范围超过 31 天拒绝", !leaveStore.ReplaceRange(leaveMonday, leaveMonday.AddDays(32), []));
 
 var twoDay = leaveStore.ForDate(d27);
-Check("岛上那一行带前缀和半天标记",
-    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假：张三、李四(上午)",
+Check("岛上只写名字，不写上午下午",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假：张三、李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()));
 Check("超过上限就截断成 等 N 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)) == "请假：张三 等 2 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)));
-Check("原因默认不显示，开了才显示",
-    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假：张三（病假）、李四(上午)",
+Check("开原因开关后用英文括号",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假：张三(病假)、李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
 Check("全勤文本留空时返回空串",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
 Check("全勤文本可以自定义",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "今天到齐了")) == "今天到齐了");
-Check("朗读稿只说名字不报人数",
-    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay) == "今天张三、李四请假。",
-    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay));
-Check("一个人时一句话说完",
-    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]) == "今天张三请假。",
+Check("朗读稿带原因是病假",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]) == "今天张三因病请假。",
     RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]));
+var sickAndPersonal = new List<RemoteSpeak.Models.LeaveRecord>
+{
+    new() { Name = "张三", Date = d27, Reason = RemoteSpeak.Models.LeaveReasons.Sick },
+    new() { Name = "李四", Date = d27, Reason = RemoteSpeak.Models.LeaveReasons.Personal },
+};
+Check("两个原因各说各的",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(sickAndPersonal) == "今天张三因病、李四因事请假。",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(sickAndPersonal));
+var noReason = new List<RemoteSpeak.Models.LeaveRecord> { new() { Name = "王五", Date = d27 } };
+Check("没填原因就只说名字",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(noReason) == "今天王五请假。",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(noReason));
 Check("没人请假就不念", RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([]) == "");
 
-bool Announce(bool enabled, bool everyClass, bool already, bool sameSubject, int count) =>
+bool Announce(bool enabled, bool sameSubject, int count) =>
     RemoteSpeak.Services.LeaveAnnouncePolicy.ShouldAnnounce(
-        new RemoteSpeak.Services.LeaveAnnounceContext(enabled, everyClass, already, sameSubject, count));
+        new RemoteSpeak.Services.LeaveAnnounceContext(enabled, sameSubject, count));
 
-Check("总开关关掉不播", !Announce(false, true, false, false, 2));
-Check("没人请假不播", !Announce(true, true, false, false, 0));
-Check("同课连堂不播", !Announce(true, true, false, true, 2));
-Check("每节课都念时今天念过也继续", Announce(true, true, true, false, 2));
-Check("每天一次性时今天念过就不念", !Announce(true, false, true, false, 2));
-Check("每天一次性时今天还没念就念", Announce(true, false, false, false, 2));
+Check("总开关关掉不播", !Announce(false, false, 2));
+Check("没人请假不播", !Announce(true, false, 0));
+Check("同课连堂不播", !Announce(true, true, 2));
+Check("有人请假且不是连堂就播", Announce(true, false, 2));
 
 var badPath = TmpFile("broken.json");
 File.WriteAllText(badPath, "{ 这不是 json");
@@ -711,21 +718,46 @@ Check("from 晚于 to 要报错", RemoteSpeak.Services.LeaveQuery.Parse("?from=2
 Check("范围超过 31 天要报错",
     RemoteSpeak.Services.LeaveQuery.Parse("?from=2026-11-01&to=2026-12-31", leaveToday).Error != null);
 
-var goodPut = RemoteSpeak.Services.LeavePutRequest.Parse(
-    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-11-27\",\"period\":\"PM\",\"reason\":\"病假\"},{\"name\":\"李四\",\"date\":\"2026-11-28\"}]}");
-Check("合法请求解析成功", goodPut.Error == null && goodPut.Items.Count == 2, goodPut.Error);
-Check("period 大小写不敏感", goodPut.Items[0].Period == RemoteSpeak.Models.LeavePeriod.Pm, goodPut.Items[0].Period.ToString());
-Check("period 缺省是全天", goodPut.Items[1].Period == RemoteSpeak.Models.LeavePeriod.Full);
-Check("坏 JSON 报错", RemoteSpeak.Services.LeavePutRequest.Parse("{").Error != null);
-Check("items 不是数组报错", RemoteSpeak.Services.LeavePutRequest.Parse("{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":{}}").Error != null);
-Check("清空用空数组", RemoteSpeak.Services.LeavePutRequest.Parse(
-    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[]}").Error == null);
-Check("period 乱写报错", RemoteSpeak.Services.LeavePutRequest.Parse(
-    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-11-27\",\"period\":\"half\"}]}").Error != null);
-Check("日期不在范围内报错", RemoteSpeak.Services.LeavePutRequest.Parse(
-    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"name\":\"张三\",\"date\":\"2026-12-01\"}]}").Error != null);
-Check("缺 name 报错", RemoteSpeak.Services.LeavePutRequest.Parse(
-    "{\"from\":\"2026-11-24\",\"to\":\"2026-11-30\",\"items\":[{\"date\":\"2026-11-27\"}]}").Error != null);
+var goodAdd = RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\",\" 张三 \",\"李四\"],\"dates\":[\"2026-11-27\",\"2026-11-28\"],\"period\":\"PM\",\"reason\":\"sick\"}");
+Check("合法 POST 解析成功", goodAdd.Error == null, goodAdd.Error);
+Check("名字去重后两个人", goodAdd.Names.Count == 2, string.Join(",", goodAdd.Names));
+Check("两天", goodAdd.Dates.Count == 2);
+Check("period 大小写不敏感", goodAdd.Period == RemoteSpeak.Models.LeavePeriod.Pm, goodAdd.Period.ToString());
+Check("reason 原样收下", goodAdd.Reason == RemoteSpeak.Models.LeaveReasons.Sick, goodAdd.Reason);
+Check("旧理由写法也能认", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026-11-27\"],\"reason\":\"病假\"}").Reason == RemoteSpeak.Models.LeaveReasons.Sick);
+Check("period 缺省是全天", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026-11-27\"]}").Period == RemoteSpeak.Models.LeavePeriod.Full);
+Check("坏 JSON 报错", RemoteSpeak.Services.LeaveAddRequest.Parse("{").Error != null);
+Check("names 不是数组报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":{},\"dates\":[\"2026-11-27\"]}").Error != null);
+Check("names 为空报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[],\"dates\":[\"2026-11-27\"]}").Error != null);
+Check("dates 为空报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[]}").Error != null);
+Check("日期格式错报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026/11/27\"]}").Error != null);
+Check("period 乱写报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026-11-27\"],\"period\":\"half\"}").Error != null);
+Check("reason 乱写报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026-11-27\"],\"reason\":\"随便\"}").Error != null);
+Check("名字超长报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"" + new string('长', 21) + "\"],\"dates\":[\"2026-11-27\"]}").Error != null);
+Check("天数超过 31 报错", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[\"张三\"],\"dates\":[\"2026-01-01\",\"2026-02-15\"]}").Error == null); // 两天没问题
+Check("40 人 × 5 天正好 200 条，放行", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[" + string.Join(",", Enumerable.Range(1, 40).Select(i => $"\"学生{i}\"")) +
+    "],\"dates\":[\"2026-11-24\",\"2026-11-25\",\"2026-11-26\",\"2026-11-27\",\"2026-11-28\"]}").Error == null);
+Check("50 人 × 5 天超过 200 条，拒绝", RemoteSpeak.Services.LeaveAddRequest.Parse(
+    "{\"names\":[" + string.Join(",", Enumerable.Range(1, 50).Select(i => $"\"学生{i}\"")) +
+    "],\"dates\":[\"2026-11-24\",\"2026-11-25\",\"2026-11-26\",\"2026-11-27\",\"2026-11-28\"]}").Error != null);
+
+var goodRemove = RemoteSpeak.Services.LeaveRemoveRequest.Parse(
+    "{\"name\":\"张三\",\"date\":\"2026-11-27\"}");
+Check("DELETE 解析成功", goodRemove.Error == null && goodRemove.Name == "张三" && goodRemove.Date == d27, goodRemove.Error);
+Check("DELETE 缺 date 报错", RemoteSpeak.Services.LeaveRemoveRequest.Parse("{\"name\":\"张三\"}").Error != null);
+Check("DELETE 缺 name 报错", RemoteSpeak.Services.LeaveRemoveRequest.Parse("{\"date\":\"2026-11-27\"}").Error != null);
 
 Directory.Delete(tmpDir, true);
 }
