@@ -21,6 +21,15 @@ void Check(string name, bool ok, string? detail = null)
     else { failed++; Console.WriteLine($"FAIL  {name}  {detail}"); }
 }
 
+// 只跑请假相关的断言：本机 HttpListener 绑不上时，存储层照样能验
+if (args.Contains("--leave"))
+{
+    LeaveChecks();
+    Console.WriteLine();
+    Console.WriteLine($"passed={passed} failed={failed}");
+    return failed == 0 ? 0 : 1;
+}
+
 var mainLog = new RequestLog(TmpFile("main.log"));
 var server = new RemoteSpeakServer((text, _, _) =>
 {
@@ -560,7 +569,88 @@ Check("不带 repeat 时日志不硬编一个遍数",
 
 repServer.Dispose();
 
+LeaveChecks();
+
+void LeaveChecks()
+{
+// 9. 请假：存储、多日、时段过滤、格式化
+var leavePath = TmpFile("leaves.json");
+var leaveStore = new RemoteSpeak.Services.LeaveStore(leavePath);
+leaveStore.Load();
+var leaveMonday = new DateOnly(2026, 11, 23);
+var leaveSunday = new DateOnly(2026, 11, 29);
+var d27 = new DateOnly(2026, 11, 27);
+var d28 = new DateOnly(2026, 11, 28);
+var d29 = new DateOnly(2026, 11, 29);
+
+Check("空数据今天没人请假", leaveStore.Today(new DateTime(2026, 11, 27, 9, 0, 0), 12).Count == 0);
+Check("空数据岛上显示全勤",
+    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions()) == "今日全勤");
+
+var seeded = new List<RemoteSpeak.Models.LeaveRecord>
+{
+    new() { Name = "张三", Date = d27, Period = RemoteSpeak.Models.LeavePeriod.Full, Reason = "病假" },
+    new() { Name = "张三", Date = d28, Period = RemoteSpeak.Models.LeavePeriod.Full },
+    new() { Name = "张三", Date = d29, Period = RemoteSpeak.Models.LeavePeriod.Full },
+    new() { Name = "李四", Date = d27, Period = RemoteSpeak.Models.LeavePeriod.Am },
+};
+Check("一次写入连续三天 + 半天", leaveStore.ReplaceRange(leaveMonday, leaveSunday, seeded));
+Check("上午 11 点两个人都显示",
+    leaveStore.Today(new DateTime(2026, 11, 27, 11, 0, 0), 12).Count == 2);
+var afternoon = leaveStore.Today(new DateTime(2026, 11, 27, 13, 0, 0), 12);
+Check("下午 1 点只剩全天的人", afternoon.Count == 1 && afternoon[0].Name == "张三",
+    string.Join(",", afternoon.Select(r => r.Name)));
+Check("第二天还在（跨天不清数据）",
+    leaveStore.Today(new DateTime(2026, 11, 28, 9, 0, 0), 12).Count == 1);
+Check("第三天之后没人", leaveStore.Today(new DateTime(2026, 11, 30, 9, 0, 0), 12).Count == 0);
+Check("本周视图能翻回前几天", leaveStore.ForRange(leaveMonday, leaveSunday).Count == 4);
+
+var reopened = new RemoteSpeak.Services.LeaveStore(leavePath);
+reopened.Load();
+Check("重启后数据还在", reopened.ForRange(leaveMonday, leaveSunday).Count == 4);
+
+Check("同名同日覆盖而不是叠加", leaveStore.ReplaceRange(d28, d28,
+    [new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = d28, Period = RemoteSpeak.Models.LeavePeriod.Pm }]));
+var replaced = leaveStore.ForDate(d28);
+Check("覆盖后只剩一条且是下午", replaced.Count == 1 && replaced[0].Period == RemoteSpeak.Models.LeavePeriod.Pm);
+
+var beforeBadPut = leaveStore.ForRange(leaveMonday, leaveSunday).Count;
+Check("日期越界整单拒绝", !leaveStore.ReplaceRange(d27, d27,
+    [new RemoteSpeak.Models.LeaveRecord { Name = "王五", Date = d28 }]));
+Check("越界被拒后数据不变", leaveStore.ForRange(leaveMonday, leaveSunday).Count == beforeBadPut);
+Check("超长名字整单拒绝", !leaveStore.ReplaceRange(d27, d27,
+    [new RemoteSpeak.Models.LeaveRecord { Name = new string('长', 21), Date = d27 }]));
+Check("范围超过 31 天拒绝", !leaveStore.ReplaceRange(leaveMonday, leaveMonday.AddDays(32), []));
+
+var twoDay = leaveStore.ForDate(d27);
+Check("岛上那一行带前缀和半天标记",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假：张三、李四(上午)",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()));
+Check("超过上限就截断成 等 N 人",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)) == "请假：张三 等 2 人",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)));
+Check("原因默认不显示，开了才显示",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假：张三（病假）、李四(上午)",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
+Check("没人请假且关掉全勤时返回空串",
+    RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(ShowAllClear: false)) == "");
+Check("朗读稿念名字不念原因",
+    RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay) == "今天请假的有：张三、李四。",
+    RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay));
+Check("没人请假就不念", RemoteSpeak.Services.LeaveStore.BuildAnnounce([]) == "");
+
+var badPath = TmpFile("broken.json");
+File.WriteAllText(badPath, "{ 这不是 json");
+var brokenStore = new RemoteSpeak.Services.LeaveStore(badPath);
+brokenStore.Load();
+Check("坏文件不拖崩，读成空数据", brokenStore.ForRange(leaveMonday, leaveSunday).Count == 0);
+Check("坏文件改名留档", File.Exists(badPath + ".bad"));
+brokenStore.ReplaceStudents([" 张三 ", "张三", "", "李四"]);
+Check("名单去空白去重", string.Join("|", brokenStore.Students) == "张三|李四",
+    string.Join("|", brokenStore.Students));
+
 Directory.Delete(tmpDir, true);
+}
 
 Console.WriteLine();
 Console.WriteLine($"passed={passed} failed={failed}");

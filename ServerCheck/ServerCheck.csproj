@@ -15,8 +15,11 @@
     <Compile Include="..\RemoteSpeak\Services\SpeakRequest.cs" />
     <Compile Include="..\RemoteSpeak\Services\SpeakScript.cs" />
     <Compile Include="..\RemoteSpeak\Services\RequestLog.cs" />
+    <Compile Include="..\RemoteSpeak\Models\LeaveData.cs" />
+    <Compile Include="..\RemoteSpeak\Services\LeaveStore.cs" />
     <Compile Include="..\RemoteSpeak\Models\Settings.cs" />
     <Compile Include="..\RemoteSpeak\Models\ApiToken.cs" />
+    <Compile Include="..\RemoteSpeak\Models\SpeakOptions.cs" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
   </ItemGroup>
 </Project>
