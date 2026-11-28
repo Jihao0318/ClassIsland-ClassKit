@@ -250,6 +250,15 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="显示比例" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="110" Minimum="60" Maximum="250" SmallChange="10"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.ToastScale, Mode=TwoWay}" />
+                        <TextBlock Text="%（100 = 宽 380，默认 125）"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="提示窗标题" Width="88" VerticalAlignment="Center" />
                         <TextBox Width="200" Text="{Binding Settings.Leave.ToastTitle, Mode=TwoWay}" Watermark="今日请假" />
                         <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastAcrylic, Mode=TwoWay}"

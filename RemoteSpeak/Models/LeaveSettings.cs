@@ -56,6 +56,10 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private bool _toastAcrylic = true;
 
+    /// <summary>提示窗显示比例（百分比），100 = 宽 380。</summary>
+    [ObservableProperty]
+    private int _toastScale = 160;
+
     /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
     [ObservableProperty]
     private int _fullBeforeClassMinutes = 3;
@@ -76,6 +80,7 @@ public partial class LeaveSettings : ObservableObject
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
         FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
         ToastSeconds = Math.Clamp(ToastSeconds, 3, 60);
+        ToastScale = Math.Clamp(ToastScale, 60, 250);
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();
     }
 }

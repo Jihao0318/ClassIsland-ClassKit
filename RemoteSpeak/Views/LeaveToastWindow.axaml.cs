@@ -48,17 +48,42 @@ public partial class LeaveToastWindow : Window
                 return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
             }));
 
-        if (!settings.ToastAcrylic)
+        ApplyAppearance(settings);
+        WireUp();
+    }
+
+    /// <summary>尺寸按比例放大，外观固定成白色的 Windows 亚克力。</summary>
+    private void ApplyAppearance(LeaveSettings settings)
+    {
+        var scale = Math.Clamp(settings.ToastScale, 60, 250) / 100.0;
+
+        Width = 380 * scale;
+        MaxHeight = 360 * scale;
+
+        TitleText.FontSize = 15 * scale;
+        NamesText.FontSize = 14 * scale;
+        NamesText.LineHeight = 22 * scale;
+        CloseButton.Width = 28 * scale;
+        CloseButton.Height = 28 * scale;
+        CloseButton.FontSize = 12 * scale;
+        RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
+        RootBorder.CornerRadius = new CornerRadius(12 * scale);
+
+        // 强行用浅色主题，磨砂层叠一层半透明白，出来就是 Windows 那种白色亚克力。
+        RequestedThemeVariant = ThemeVariant.Light;
+
+        if (settings.ToastAcrylic)
         {
-            // 壁纸对比度低时磨砂反而糊字，关掉就是普通不透明窗。
+            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xC2, 0xFF, 0xFF, 0xFF));
+        }
+        else
+        {
+            // 低对比度壁纸下磨砂反而糊字，关掉就是普通不透明窗。
             TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
-            var opaque = TryGetThemeBrush("SystemControlBackgroundAltHighBrush")
-                         ?? new SolidColorBrush(Color.Parse("#FFF3F3F3"));
+            var opaque = new SolidColorBrush(Color.Parse("#F3F3F3"));
             Background = opaque;
             RootBorder.Background = opaque;
         }
-
-        WireUp();
     }
 
     private void WireUp()
