@@ -17,9 +17,10 @@ namespace RemoteSpeak.Views.SettingsPages;
 /// 插件入口页：只放公共的东西——HTTP 服务、访问 Token、接口说明、日志，
 /// 以及跳去「远程喊话」「请假名单」两个功能页的卡片。
 /// </summary>
+[Group(SettingsGroupIds.Group)]
 [SettingsPageInfo(
     "seewo.remotespeak.settings",
-    "班级管理",
+    "服务",
     "\uE4D0",
     "\uE4D0",
     SettingsPageCategory.External)]

@@ -636,10 +636,24 @@ Check("全勤文本留空时返回空串",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
 Check("全勤文本可以自定义",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "今天到齐了")) == "今天到齐了");
-Check("朗读稿念名字不念原因",
-    RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay) == "今天请假的有：张三、李四。",
-    RemoteSpeak.Services.LeaveStore.BuildAnnounce(twoDay));
-Check("没人请假就不念", RemoteSpeak.Services.LeaveStore.BuildAnnounce([]) == "");
+Check("朗读稿带人数和名字",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay) == "今天有 2 位同学请假：张三、李四。",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech(twoDay));
+Check("一个人时措辞不变",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]) == "今天有 1 位同学请假：张三。",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([twoDay[0]]));
+Check("没人请假就不念", RemoteSpeak.Services.LeaveAnnouncePolicy.BuildSpeech([]) == "");
+
+bool Announce(bool enabled, bool everyClass, bool already, bool sameSubject, int count) =>
+    RemoteSpeak.Services.LeaveAnnouncePolicy.ShouldAnnounce(
+        new RemoteSpeak.Services.LeaveAnnounceContext(enabled, everyClass, already, sameSubject, count));
+
+Check("总开关关掉不播", !Announce(false, true, false, false, 2));
+Check("没人请假不播", !Announce(true, true, false, false, 0));
+Check("同课连堂不播", !Announce(true, true, false, true, 2));
+Check("每节课都念时今天念过也继续", Announce(true, true, true, false, 2));
+Check("每天一次性时今天念过就不念", !Announce(true, false, true, false, 2));
+Check("每天一次性时今天还没念就念", Announce(true, false, false, false, 2));
 
 var badPath = TmpFile("broken.json");
 File.WriteAllText(badPath, "{ 这不是 json");

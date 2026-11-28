@@ -10,15 +10,15 @@ using RemoteSpeak.Services;
 namespace RemoteSpeak.Views.Components;
 
 /// <summary>
-/// 岛上那一行「请假：张三、李四」。数据来自 LeaveStore（HTTP 或设置页写的），
-/// 到点跨过上午/下午分界时也要自己换一次，所以除了数据变化还挂了个一分钟的定时器。
+/// 岛上那一行「请假：张三、李四」。文案来自请假页的全局设置，
+/// 数据来自 LeaveStore（HTTP 或设置页写的）。一分钟刷一次，跨过上午/下午分界时自动更新。
 /// </summary>
 [ComponentInfo(
     "7E0C1B52-0B7E-4A3C-9F1D-2A6D6C1E5B31",
     "请假名单",
     "\uE716",
-    "显示今天谁请假，名单可以通过 HTTP 或插件设置页维护")]
-public partial class LeaveComponent : ComponentBase<LeaveComponentSettings>
+    "显示今天谁请假，文案和名单在插件的请假名单页里设置")]
+public partial class LeaveComponent : ComponentBase
 {
     private LeaveStore? _store;
     private IExactTimeService? _exactTime;
@@ -48,11 +48,6 @@ public partial class LeaveComponent : ComponentBase<LeaveComponentSettings>
             _leaveSettings.PropertyChanged += OnSettingsChanged;
         }
 
-        if (Settings != null)
-        {
-            Settings.PropertyChanged += OnSettingsChanged;
-        }
-
         // 数据不变、时间在走：12:00 一过，上午请假的人就该从岛上消失。
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _timer.Tick += OnTimerTick;
@@ -73,11 +68,6 @@ public partial class LeaveComponent : ComponentBase<LeaveComponentSettings>
             _leaveSettings.PropertyChanged -= OnSettingsChanged;
         }
 
-        if (Settings != null)
-        {
-            Settings.PropertyChanged -= OnSettingsChanged;
-        }
-
         if (_timer != null)
         {
             _timer.Stop();
@@ -96,18 +86,18 @@ public partial class LeaveComponent : ComponentBase<LeaveComponentSettings>
 
     private void Refresh()
     {
-        if (_store == null)
+        if (_store == null || _leaveSettings == null)
         {
             Line.Text = "";
             return;
         }
 
         var now = _exactTime?.GetCurrentLocalDateTime() ?? DateTime.Now;
-        var noon = _leaveSettings?.NoonBoundaryHour ?? 12;
-        var today = _store.Today(now, noon);
-        var options = Settings == null
-            ? new LeaveLineOptions()
-            : new LeaveLineOptions(Settings.Prefix, Settings.ShowReason, Settings.MaxNames, Settings.AllClearText ?? "");
-        Line.Text = LeaveStore.FormatLine(today, options);
+        var today = _store.Today(now, _leaveSettings.NoonBoundaryHour);
+        Line.Text = LeaveStore.FormatLine(today, new LeaveLineOptions(
+            _leaveSettings.Prefix,
+            _leaveSettings.ShowReason,
+            _leaveSettings.MaxNames,
+            _leaveSettings.AllClearText));
     }
 }

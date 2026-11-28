@@ -205,10 +205,6 @@ public sealed class LeaveStore
         return options.Prefix + text;
     }
 
-    /// <summary>朗读稿：今天请假的有：张三、李四。没人请假返回空串，调用方据此不念。</summary>
-    public static string BuildAnnounce(IReadOnlyList<LeaveRecord> today) =>
-        today.Count == 0 ? "" : $"今天请假的有：{string.Join("、", today.Select(r => r.Name))}。";
-
     public const int MaxItems = 200;
     public const int MaxRangeDays = 31;
     public const int MaxNameLength = 20;

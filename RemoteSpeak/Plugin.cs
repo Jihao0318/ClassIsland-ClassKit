@@ -90,15 +90,18 @@ public class Plugin : PluginBase
         services.AddSingleton<SpeakState>();
 
         // 提供方先注册：宿主按注册顺序实例化 hosted service，这样服务起监听时提供方已就绪。
+        services.AddSingleton<LeaveAnnounceState>();
+
         services.AddNotificationProvider<RemoteSpeakProvider>();
+        services.AddNotificationProvider<LeaveNotificationProvider>();
         services.AddHostedService<RemoteSpeakHostService>();
-        // 朗读服务要排在提供方之后：它可能在上课事件里立刻找提供方。
-        services.AddHostedService<LeaveAnnouncer>();
 
-        services.AddComponent<LeaveComponent, LeaveComponentSettingsControl>();
+        services.AddComponent<LeaveComponent>();
 
-        services.AddSettingsPage<RemoteSpeakSettingsPage>();
+        // 分组里的顺序就是注册顺序：远程喊话 → 请假名单 → 服务（服务放最下面）
+        services.AddSettingsPageGroup("seewo.remotespeak.group", "\uE4D0", "班级管理");
         services.AddSettingsPage<SpeakSettingsPage>();
         services.AddSettingsPage<LeaveSettingsPage>();
+        services.AddSettingsPage<RemoteSpeakSettingsPage>();
     }
 }

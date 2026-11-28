@@ -20,6 +20,7 @@ namespace RemoteSpeak.Views.SettingsPages;
 /// 请假页：按日期段添加、用一张周表看全周、设朗读。
 /// 表是横的（一行一个学生、一格一天），因为一周七天并排看比一列日期好认。
 /// </summary>
+[Group(SettingsGroupIds.Group)]
 [SettingsPageInfo(
     "seewo.remotespeak.leave",
     "请假名单",
@@ -147,32 +148,25 @@ public partial class LeaveSettingsPage : SettingsPageBase
         }
     }
 
-    private async void ButtonTestAnnounce_OnClick(object? sender, RoutedEventArgs e)
+    private void ButtonTestAnnounce_OnClick(object? sender, RoutedEventArgs e)
     {
         var now = ExactTime.GetCurrentLocalDateTime();
-        var text = LeaveStore.BuildAnnounce(Store.Today(now, Settings.Leave.NoonBoundaryHour));
-        if (text.Length == 0)
+        if (Store.Today(now, Settings.Leave.NoonBoundaryHour).Count == 0)
         {
-            text = "今天没有人请假。";
+            // 没人请假时真实的播报路径也是静默的，测试按钮不能自己编一句话出来。
+            AnnounceResultTextBlock.Text = "今天没人请假，实际不会播报。";
+            return;
         }
 
-        var provider = IAppHost.TryGetService<SpeakState>()?.Provider;
+        var provider = IAppHost.TryGetService<LeaveAnnounceState>()?.Provider;
         if (provider == null)
         {
             AnnounceResultTextBlock.Text = "提醒提供方还没就绪，稍后再试。";
             return;
         }
 
-        AnnounceResultTextBlock.Text = "已发出，正在念…";
-        try
-        {
-            await provider.SpeakAsync(text, Settings.Leave.AnnounceTimes, SpeakOptions.Default);
-            AnnounceResultTextBlock.Text = "已发出测试播报。";
-        }
-        catch (Exception ex)
-        {
-            AnnounceResultTextBlock.Text = $"发不出去：{ex.Message}";
-        }
+        provider.AnnounceNow();
+        AnnounceResultTextBlock.Text = "已发出测试播报。";
     }
 
     /// <summary>把这一周画成表：列是周一到周日，行是有请假的每个学生。</summary>

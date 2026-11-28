@@ -15,6 +15,7 @@ namespace RemoteSpeak.Views.SettingsPages;
 /// 远程喊话自己的设置页：画面、朗读、取景。
 /// 从入口页的卡片点进来，入口页只留 HTTP 服务和 Token 这些公共服务。
 /// </summary>
+[Group(SettingsGroupIds.Group)]
 [SettingsPageInfo(
     "seewo.remotespeak.speak",
     "远程喊话",

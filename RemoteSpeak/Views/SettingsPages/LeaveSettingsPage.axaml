@@ -15,6 +15,41 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
+            <!-- ===== 岛上显示 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE7C3;}"
+                                 Header="岛上显示"
+                                 Description="主界面那一行写什么。有人请假就列名字，没人请假就显示下面这段文字。"
+                                 IsExpanded="True">
+                <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="前缀" Width="88" VerticalAlignment="Center" />
+                        <TextBox Width="200" Text="{Binding Settings.Leave.Prefix, Mode=TwoWay}" Watermark="请假：" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="没人请假时" Width="88" VerticalAlignment="Center" />
+                        <TextBox Width="200" Text="{Binding Settings.Leave.AllClearText, Mode=TwoWay}" Watermark="全勤" />
+                        <TextBlock Text="留空就不显示"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="最多列几个" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="140" Minimum="1" Maximum="20" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.MaxNames, Mode=TwoWay}" />
+                        <TextBlock Text="超出的折成「等 N 人」"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="请假类型" Width="88" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.ShowReason, Mode=TwoWay}"
+                                      OnContent="名字后面带病假/事假" OffContent="只显示名字" />
+                    </StackPanel>
+                </StackPanel>
+            </fa:SettingsExpander>
+
             <!-- ===== 添加请假 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE710;}"
                                  Header="添加请假"
@@ -82,6 +117,14 @@
                 </fa:SettingsExpander.Footer>
 
                 <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="每节课都念" Width="88" VerticalAlignment="Center" />
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.AnnounceEveryClass, Mode=TwoWay}"
+                                      OnContent="每节课" OffContent="每天第一次上课" />
+                        <TextBlock Text="同一科连堂只念第一节"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="念几遍" Width="88" VerticalAlignment="Center" />
                         <fa:NumberBox Width="140" Minimum="1" Maximum="5" SmallChange="1"
