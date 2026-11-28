@@ -196,7 +196,8 @@ public sealed class LeaveStore
         }
 
         var max = Math.Max(1, options.MaxNames);
-        var text = string.Join("、", today.Take(max).Select(r => Label(r, options.ShowReason)));
+        // 名字之间只留一个空格：顿号自带一大截空白，岛上那一行本来就窄。
+        var text = string.Join(" ", today.Take(max).Select(r => Label(r, options.ShowReason)));
         if (today.Count > max)
         {
             text += $" 等 {today.Count} 人";

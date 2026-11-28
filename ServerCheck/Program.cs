@@ -624,13 +624,13 @@ Check("范围超过 31 天拒绝", !leaveStore.ReplaceRange(leaveMonday, leaveMo
 
 var twoDay = leaveStore.ForDate(d27);
 Check("岛上只写名字，不写上午下午",
-    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假:张三、李四",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假:张三 李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions()));
 Check("超过上限就截断成 等 N 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)) == "请假:张三 等 2 人",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(MaxNames: 1)));
 Check("开原因开关后用英文括号",
-    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假:张三(病假)、李四",
+    RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假:张三(病假) 李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
 Check("全勤文本留空时返回空串",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
@@ -681,6 +681,14 @@ leaveSettings.FixUp();
 Check("朗读遍数越界钳到 5", leaveSettings.Leave.AnnounceTimes == 5, leaveSettings.Leave.AnnounceTimes.ToString());
 Check("分界小时越界钳回 12", leaveSettings.Leave.NoonBoundaryHour == 12, leaveSettings.Leave.NoonBoundaryHour.ToString());
 Check("旧配置缺 Leave 字段时补上", new RemoteSpeak.Models.Settings().Leave != null);
+var legacyPrefix = new RemoteSpeak.Models.Settings();
+legacyPrefix.Leave.Prefix = "请假：";
+legacyPrefix.FixUp();
+Check("老配置里的全角冒号升级成半角", legacyPrefix.Leave.Prefix == "请假:", legacyPrefix.Leave.Prefix);
+var customPrefix = new RemoteSpeak.Models.Settings();
+customPrefix.Leave.Prefix = "今日缺席:";
+customPrefix.FixUp();
+Check("自己改过的前缀不会被覆盖", customPrefix.Leave.Prefix == "今日缺席:", customPrefix.Leave.Prefix);
 
 // 11. 追加与删除
 var mergeStore = new RemoteSpeak.Services.LeaveStore(TmpFile("merge.json"));

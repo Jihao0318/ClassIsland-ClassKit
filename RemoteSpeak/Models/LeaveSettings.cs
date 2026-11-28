@@ -42,7 +42,13 @@ public partial class LeaveSettings : ObservableObject
     /// <summary>旧配置里字段缺失或被人手改成越界值时钳回来。</summary>
     public void FixUp()
     {
-        Prefix = string.IsNullOrWhiteSpace(Prefix) ? "请假:" : Prefix;
+        Prefix = (Prefix ?? "").Trim();
+        // 旧版本默认前缀是全角冒号，全角冒号后面自带一块空白；升级时统一换成半角。
+        if (Prefix.Length == 0 || Prefix == "请假：")
+        {
+            Prefix = "请假:";
+        }
+
         AllClearText = (AllClearText ?? "").Trim();
         MaxNames = Math.Clamp(MaxNames, 1, 20);
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
