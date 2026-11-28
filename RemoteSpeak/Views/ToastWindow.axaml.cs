@@ -34,7 +34,7 @@ public partial class ToastWindow : Window
         WireUp();
     }
 
-    public ToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings look)
+    public ToastWindow(IReadOnlyList<LeaveRecord> today, LeaveSettings look, int? seconds = null)
         : this(
             string.IsNullOrWhiteSpace(look.ToastTitle) ? "今日请假" : look.ToastTitle.Trim(),
             today.Count == 0
@@ -44,16 +44,17 @@ public partial class ToastWindow : Window
                     var reason = LeaveReasons.ToLabel(record.Reason);
                     return reason.Length > 0 ? $"{record.Name}（{reason}）" : record.Name;
                 })),
-            look)
+            look,
+            seconds)
     {
     }
 
     /// <summary>通用：任意标题 + 正文，外观沿用请假页那套设置。</summary>
-    public ToastWindow(string title, string body, LeaveSettings look)
+    public ToastWindow(string title, string body, LeaveSettings look, int? seconds = null)
     {
         InitializeComponent();
 
-        _totalSeconds = Math.Clamp(look.ToastSeconds, 3, 60);
+        _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 600);
         _leftSeconds = _totalSeconds;
 
         TitleText.Text = string.IsNullOrWhiteSpace(title) ? "提示" : title;

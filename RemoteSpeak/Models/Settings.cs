@@ -62,6 +62,10 @@ public partial class Settings : ObservableObject
     [ObservableProperty]
     private bool _speakToastEnabled = true;
 
+    /// <summary>远程喊话提示窗停留多少秒。</summary>
+    [ObservableProperty]
+    private int _speakToastSeconds = 10;
+
     /// <summary>请假模块的全局设置。名单和请假记录在 leaves.json，不在这里。</summary>
     [ObservableProperty]
     private LeaveSettings _leave = new();
@@ -124,6 +128,7 @@ public partial class Settings : ObservableObject
         SnapshotDeviceId = SnapshotDeviceId?.Trim() ?? "";
         SnapshotResolution = Array.IndexOf(SnapshotResolutions, SnapshotResolution) >= 0 ? SnapshotResolution : 720;
         RepeatTimes = Math.Clamp(RepeatTimes, 1, 5);
+        SpeakToastSeconds = Math.Clamp(SpeakToastSeconds, 3, 600);
         Leave ??= new LeaveSettings();
         Leave.FixUp();
     }

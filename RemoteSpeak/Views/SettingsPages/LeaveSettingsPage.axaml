@@ -242,7 +242,7 @@
                         <TextBlock Text="右下角提示" Width="88" VerticalAlignment="Center" />
                         <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastEnabled, Mode=TwoWay}"
                                       OnContent="弹出" OffContent="不弹" />
-                        <fa:NumberBox Width="110" Minimum="3" Maximum="60" SmallChange="1"
+                        <fa:NumberBox Width="110" Minimum="3" Maximum="600" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.ToastSeconds, Mode=TwoWay}" />
                         <TextBlock Text="秒后收起，鼠标停上去暂停；和中间的提醒并存"

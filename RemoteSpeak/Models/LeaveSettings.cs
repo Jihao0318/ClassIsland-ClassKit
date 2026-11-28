@@ -83,7 +83,7 @@ public partial class LeaveSettings : ObservableObject
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
         FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
-        ToastSeconds = Math.Clamp(ToastSeconds, 3, 60);
+        ToastSeconds = Math.Clamp(ToastSeconds, 3, 600);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
         ToastStyle = ToastStyle is 0 or 1 ? ToastStyle : 0;
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();

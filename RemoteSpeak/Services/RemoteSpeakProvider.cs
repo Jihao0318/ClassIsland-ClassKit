@@ -57,7 +57,7 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
                     ? _settings.MaskText
                     : $"{_settings.MaskText} {options.TokenName}";
                 _toast?.Close();
-                _toast = new ToastWindow(title, text, _settings.Leave);
+                _toast = new ToastWindow(title, text, _settings.Leave, _settings.SpeakToastSeconds);
                 _toast.Show();
             }
         });

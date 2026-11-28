@@ -109,7 +109,7 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             try
             {
                 _toast?.Close();
-                _toast = new ToastWindow(today, _settings.Leave);
+                _toast = new ToastWindow(today, _settings.Leave, _settings.Leave.ToastSeconds);
                 _toast.Show();
             }
             catch (Exception ex)

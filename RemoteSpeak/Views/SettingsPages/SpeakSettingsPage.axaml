@@ -62,7 +62,10 @@
                         <TextBlock Text="右下角提示" Width="116" VerticalAlignment="Center" />
                         <ToggleSwitch IsChecked="{Binding Settings.SpeakToastEnabled, Mode=TwoWay}"
                                       OnContent="弹出" OffContent="不弹" />
-                        <TextBlock Text="喊话时在右下角也弹一个提示窗（外观跟请假页那套一致）"
+                        <fa:NumberBox Width="110" Minimum="3" Maximum="600" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.SpeakToastSeconds, Mode=TwoWay}" />
+                        <TextBlock Text="秒后收起（外观跟请假页那套一致）"
                                    FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </StackPanel>
 
