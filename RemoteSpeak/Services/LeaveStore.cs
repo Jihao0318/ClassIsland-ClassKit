@@ -187,6 +187,49 @@ public sealed class LeaveStore
         return ReplaceRange(date, date, remaining);
     }
 
+    /// <summary>复姓，判断姓氏时要先认这两个字，别把「欧阳」拆成「欧」。</summary>
+    private static readonly string[] CompoundSurnames =
+    [
+        "欧阳", "司马", "上官", "诸葛", "东方", "皇甫", "尉迟", "公孙", "慕容", "长孙",
+        "宇文", "司徒", "夏侯", "令狐", "钟离", "端木", "南宫", "独孤", "轩辕", "百里",
+        "呼延", "西门", "第五", "万俟", "闻人", "太史", "申屠", "公羊", "赫连", "澹台",
+        "淳于", "单于", "子车",
+    ];
+
+    /// <summary>取姓氏：复姓取两个字，其余取第一个字。</summary>
+    public static string Surname(string name)
+    {
+        var trimmed = (name ?? "").Trim();
+        if (trimmed.Length == 0)
+        {
+            return "";
+        }
+
+        foreach (var compound in CompoundSurnames)
+        {
+            if (trimmed.StartsWith(compound, StringComparison.Ordinal))
+            {
+                return compound;
+            }
+        }
+
+        return trimmed[..1];
+    }
+
+    /// <summary>
+    /// 上课时用的紧凑格式：只写姓氏，顿号隔开——「请假:张、李、钱」。
+    /// 上课后岛上那一行要省地方，完整名字留给课前那几分钟。
+    /// </summary>
+    public static string FormatCompact(IReadOnlyList<LeaveRecord> today, LeaveLineOptions options)
+    {
+        if (today.Count == 0)
+        {
+            return options.AllClearText;
+        }
+
+        return options.Prefix + string.Join("、", today.Select(r => Surname(r.Name)));
+    }
+
     /// <summary>岛上那一行字。没人请假时按设置显示「今日全勤」或者干脆不显示。</summary>
     public static string FormatLine(IReadOnlyList<LeaveRecord> today, LeaveLineOptions options)
     {

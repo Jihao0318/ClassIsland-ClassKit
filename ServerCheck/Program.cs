@@ -632,6 +632,16 @@ Check("超过上限就截断成 等 N 人",
 Check("开原因开关后用英文括号",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)) == "请假:张三(病假) 李四",
     RemoteSpeak.Services.LeaveStore.FormatLine(twoDay, new RemoteSpeak.Services.LeaveLineOptions(ShowReason: true)));
+Check("紧凑格式只留姓氏",
+    RemoteSpeak.Services.LeaveStore.FormatCompact(twoDay, new RemoteSpeak.Services.LeaveLineOptions()) == "请假:张、李",
+    RemoteSpeak.Services.LeaveStore.FormatCompact(twoDay, new RemoteSpeak.Services.LeaveLineOptions()));
+Check("复姓不拆开",
+    RemoteSpeak.Services.LeaveStore.Surname("欧阳修") == "欧阳" && RemoteSpeak.Services.LeaveStore.Surname("司马光") == "司马",
+    RemoteSpeak.Services.LeaveStore.Surname("欧阳修"));
+Check("单姓取第一个字", RemoteSpeak.Services.LeaveStore.Surname(" 张三 ") == "张");
+Check("空名字不炸", RemoteSpeak.Services.LeaveStore.Surname("") == "");
+Check("紧凑格式没人请假时显示全勤",
+    RemoteSpeak.Services.LeaveStore.FormatCompact([], new RemoteSpeak.Services.LeaveLineOptions()) == "全勤");
 Check("全勤文本留空时返回空串",
     RemoteSpeak.Services.LeaveStore.FormatLine([], new RemoteSpeak.Services.LeaveLineOptions(AllClearText: "")) == "");
 Check("全勤文本可以自定义",

@@ -39,6 +39,10 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _noonBoundaryHour = 12;
 
+    /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
+    [ObservableProperty]
+    private int _fullBeforeClassMinutes = 3;
+
     /// <summary>旧配置里字段缺失或被人手改成越界值时钳回来。</summary>
     public void FixUp()
     {
@@ -53,5 +57,7 @@ public partial class LeaveSettings : ObservableObject
         MaxNames = Math.Clamp(MaxNames, 1, 20);
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
+        FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
+        FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
     }
 }

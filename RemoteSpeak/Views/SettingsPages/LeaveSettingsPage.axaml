@@ -197,6 +197,15 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="完整显示" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="140" Minimum="0" Maximum="60" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.FullBeforeClassMinutes, Mode=TwoWay}" />
+                        <TextBlock Text="分钟（在上课前），之后只显示姓氏"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Text="请假类型" Width="88" VerticalAlignment="Center" />
                         <ToggleSwitch IsChecked="{Binding Settings.Leave.ShowReason, Mode=TwoWay}"
                                       OnContent="名字后面带病假/事假" OffContent="只显示名字" />

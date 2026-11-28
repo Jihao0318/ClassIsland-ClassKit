@@ -4,6 +4,7 @@ using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Shared;
+using ClassIsland.Shared.Enums;
 using RemoteSpeak.Models;
 using RemoteSpeak.Services;
 
@@ -22,6 +23,7 @@ public partial class LeaveComponent : ComponentBase
 {
     private LeaveStore? _store;
     private IExactTimeService? _exactTime;
+    private ILessonsService? _lessons;
     private LeaveSettings? _leaveSettings;
     private DispatcherTimer? _timer;
 
@@ -36,6 +38,7 @@ public partial class LeaveComponent : ComponentBase
 
         _store = IAppHost.TryGetService<LeaveStore>();
         _exactTime = IAppHost.TryGetService<IExactTimeService>();
+        _lessons = IAppHost.TryGetService<ILessonsService>();
         _leaveSettings = IAppHost.TryGetService<Settings>()?.Leave;
 
         if (_store != null)
@@ -94,10 +97,40 @@ public partial class LeaveComponent : ComponentBase
 
         var now = _exactTime?.GetCurrentLocalDateTime() ?? DateTime.Now;
         var today = _store.Today(now, _leaveSettings.NoonBoundaryHour);
-        Line.Text = LeaveStore.FormatLine(today, new LeaveLineOptions(
+        var options = new LeaveLineOptions(
             _leaveSettings.Prefix,
             _leaveSettings.ShowReason,
             _leaveSettings.MaxNames,
-            _leaveSettings.AllClearText));
+            _leaveSettings.AllClearText);
+
+        Line.Text = IsFullWindow()
+            ? LeaveStore.FormatLine(today, options)
+            : LeaveStore.FormatCompact(today, options);
+    }
+
+    /// <summary>
+    /// 只在上课前那几分钟完整显示名单，上课之后（以及课间的其余时间）压成姓氏。
+    /// 课表取不到就一律完整显示——宁可占地方，也别把信息藏起来。
+    /// </summary>
+    private bool IsFullWindow()
+    {
+        if (_lessons == null || _leaveSettings == null)
+        {
+            return true;
+        }
+
+        if (_lessons.CurrentState == TimeState.OnClass)
+        {
+            return false;
+        }
+
+        var minutes = _leaveSettings.FullBeforeClassMinutes;
+        if (minutes <= 0)
+        {
+            return false;
+        }
+
+        var left = _lessons.OnClassLeftTime;
+        return left > TimeSpan.Zero && left <= TimeSpan.FromMinutes(minutes);
     }
 }
