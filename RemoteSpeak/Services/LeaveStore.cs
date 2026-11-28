@@ -199,6 +199,30 @@ public sealed class LeaveStore
         return true;
     }
 
+    /// <summary>
+    /// 在 [from, to] 里追加几条请假，保留原有的其他记录。
+    /// 设置页「添加请假」用：一次选一周就一次写进来，不用一天一天点。
+    /// </summary>
+    public bool MergeRange(DateOnly from, DateOnly to, IEnumerable<LeaveRecord> items)
+    {
+        var additions = items.Select(Clone).ToList();
+        var existing = ForRange(from, to)
+            .Where(l => !additions.Any(a => a.Date == l.Date && string.Equals(a.Name, l.Name, StringComparison.Ordinal)))
+            .ToList();
+
+        return ReplaceRange(from, to, existing.Concat(additions).ToList());
+    }
+
+    /// <summary>删掉某个人某天的那一条。</summary>
+    public bool RemoveRecord(string name, DateOnly date)
+    {
+        var remaining = ForDate(date)
+            .Where(l => !string.Equals(l.Name, name, StringComparison.Ordinal))
+            .ToList();
+
+        return ReplaceRange(date, date, remaining);
+    }
+
     /// <summary>岛上那一行字。没人请假时按设置显示「今日全勤」或者干脆不显示。</summary>
     public static string FormatLine(IReadOnlyList<LeaveRecord> today, LeaveLineOptions options)
     {

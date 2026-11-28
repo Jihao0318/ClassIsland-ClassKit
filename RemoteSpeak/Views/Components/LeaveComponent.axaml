@@ -1,0 +1,17 @@
+<ci:ComponentBase
+    x:Class="RemoteSpeak.Views.Components.LeaveComponent"
+    x:TypeArguments="models:LeaveComponentSettings"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:models="clr-namespace:RemoteSpeak.Models"
+    mc:Ignorable="d"
+    d:DesignHeight="40" d:DesignWidth="400">
+
+    <TextBlock x:Name="Line"
+               VerticalAlignment="Center"
+               TextWrapping="Wrap" />
+
+</ci:ComponentBase>

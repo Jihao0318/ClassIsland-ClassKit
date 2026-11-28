@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RemoteSpeak.Models;
 using RemoteSpeak.Services;
+using RemoteSpeak.Views.Components;
 using RemoteSpeak.Views.SettingsPages;
 
 namespace RemoteSpeak;
@@ -91,7 +92,13 @@ public class Plugin : PluginBase
         // 提供方先注册：宿主按注册顺序实例化 hosted service，这样服务起监听时提供方已就绪。
         services.AddNotificationProvider<RemoteSpeakProvider>();
         services.AddHostedService<RemoteSpeakHostService>();
+        // 朗读服务要排在提供方之后：它可能在上课事件里立刻找提供方。
+        services.AddHostedService<LeaveAnnouncer>();
+
+        services.AddComponent<LeaveComponent, LeaveComponentSettingsControl>();
 
         services.AddSettingsPage<RemoteSpeakSettingsPage>();
+        services.AddSettingsPage<SpeakSettingsPage>();
+        services.AddSettingsPage<LeaveSettingsPage>();
     }
 }

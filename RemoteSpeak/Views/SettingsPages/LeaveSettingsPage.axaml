@@ -1,0 +1,140 @@
+<ci:SettingsPageBase
+    x:Class="RemoteSpeak.Views.SettingsPages.LeaveSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+    xmlns:local="clr-namespace:RemoteSpeak.Views.SettingsPages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DataContext="{d:DesignInstance local:LeaveSettingsPage}"
+    d:DesignHeight="900"
+    d:DesignWidth="800"
+    mc:Ignorable="d">
+
+    <ScrollViewer>
+        <StackPanel Classes="settings-container animated-intro">
+
+            <!-- ===== 全班名单 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE716;}"
+                                 Header="全班名单"
+                                 Description="一行一个名字。手机端从这份名单里勾选，平时改得少。">
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <TextBox x:Name="RosterBox"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             Height="160"
+                             FontFamily="Consolas"
+                             Watermark="张三&#x0a;李四&#x0a;王五" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="保存名单" Click="ButtonSaveRoster_OnClick" />
+                        <TextBlock x:Name="RosterHintTextBlock"
+                                   VerticalAlignment="Center" FontSize="12" Opacity="0.6" />
+                    </StackPanel>
+                </StackPanel>
+            </fa:SettingsExpander>
+
+            <!-- ===== 添加请假 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE710;}"
+                                 Header="添加请假"
+                                 Description="一次选一段日期，不用一天一天点。周末自动跳过。"
+                                 IsExpanded="True">
+                <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="学生" Width="88" VerticalAlignment="Center" />
+                        <ComboBox x:Name="StudentCombo" Width="200" HorizontalAlignment="Left" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="从" Width="88" VerticalAlignment="Center" />
+                        <CalendarDatePicker x:Name="FromPicker" Width="180" />
+                        <TextBlock Text="到" VerticalAlignment="Center" />
+                        <CalendarDatePicker x:Name="ToPicker" Width="180" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="时段" Width="88" VerticalAlignment="Center" />
+                        <ComboBox x:Name="PeriodCombo" Width="120" HorizontalAlignment="Left" />
+                        <TextBlock Text="原因" VerticalAlignment="Center" />
+                        <TextBox x:Name="ReasonBox" Width="180" Watermark="病假/事假，可不填" />
+                    </StackPanel>
+
+                    <TextBlock Text="起止之间只算周一到周五：选周一到周五就是整周，选连着三天就是连着请三天；只请某两天就分两次加。"
+                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+
+                    <Button Content="添加" Click="ButtonAddLeave_OnClick" HorizontalAlignment="Left" />
+
+                    <TextBlock x:Name="AddResultTextBlock" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </fa:SettingsExpander>
+
+            <!-- ===== 本周请假 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE787;}"
+                                 Header="本周请假"
+                                 Description="周一到周日。删掉某一天就是那天不用请假了，同一周的其他天不受影响。"
+                                 IsExpanded="True">
+                <ItemsControl x:Name="WeekList" Margin="0,8,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="0,0,0,6"
+                                    Padding="12,8"
+                                    CornerRadius="4"
+                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="13" />
+                                    <ItemsControl ItemsSource="{Binding Entries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Text}"
+                                                               FontSize="12" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1" Content="删除" Padding="8,2"
+                                                            Tag="{Binding}" Click="ButtonDeleteLeave_OnClick" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="没人请假" FontSize="12" Opacity="0.5"
+                                               IsVisible="{Binding IsEmpty}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </fa:SettingsExpander>
+
+            <!-- ===== 上课朗读 ===== -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE767;}"
+                                 Header="上课朗读"
+                                 Description="每天第一次上课时念一遍今天的名单，一班一学期只念一次的事，默认关。">
+                <fa:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.Leave.AnnounceEnabled, Mode=TwoWay}"
+                                  OffContent="不朗读" OnContent="朗读" />
+                </fa:SettingsExpander.Footer>
+
+                <StackPanel Spacing="12" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="念几遍" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="140" Minimum="1" Maximum="5" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.AnnounceTimes, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="上午/下午分界" Width="88" VerticalAlignment="Center" />
+                        <fa:NumberBox Width="140" Minimum="0" Maximum="23" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Leave.NoonBoundaryHour, Mode=TwoWay}" />
+                        <TextBlock Text="点，默认 12"
+                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="岛上只显示此刻还在请假的：上午请假的人过了分界点自动不显示，下午请假的在分界点前不显示，全天的一直在。"
+                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+                </StackPanel>
+            </fa:SettingsExpander>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</ci:SettingsPageBase>

@@ -662,7 +662,21 @@ Check("朗读遍数越界钳到 5", leaveSettings.Leave.AnnounceTimes == 5, leav
 Check("分界小时越界钳回 12", leaveSettings.Leave.NoonBoundaryHour == 12, leaveSettings.Leave.NoonBoundaryHour.ToString());
 Check("旧配置缺 Leave 字段时补上", new RemoteSpeak.Models.Settings().Leave != null);
 
-// 11. 请求解析：查询串与请求体
+// 11. 追加与删除
+var mergeStore = new RemoteSpeak.Services.LeaveStore(TmpFile("merge.json"));
+mergeStore.Load();
+Check("先放一条周三的", mergeStore.ReplaceRange(leaveMonday, leaveSunday,
+    [new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = leaveMonday.AddDays(2) }]));
+Check("再追加周一的，周三那条还在", mergeStore.MergeRange(leaveMonday, leaveSunday,
+    [new RemoteSpeak.Models.LeaveRecord { Name = "李四", Date = leaveMonday }]));
+Check("追加后一共两条", mergeStore.ForRange(leaveMonday, leaveSunday).Count == 2,
+    mergeStore.ForRange(leaveMonday, leaveSunday).Count.ToString());
+Check("删掉一条", mergeStore.RemoveRecord("李四", leaveMonday));
+var afterRemove = mergeStore.ForRange(leaveMonday, leaveSunday);
+Check("删完只剩周三那条", afterRemove.Count == 1 && afterRemove[0].Name == "张三",
+    string.Join(",", afterRemove.Select(r => r.Name)));
+
+// 12. 请求解析：查询串与请求体
 var leaveToday = new DateTime(2026, 11, 27, 9, 0, 0);
 var weekQuery = RemoteSpeak.Services.LeaveQuery.Parse(null, leaveToday);
 Check("缺省范围是一整周（周一到周日）",
