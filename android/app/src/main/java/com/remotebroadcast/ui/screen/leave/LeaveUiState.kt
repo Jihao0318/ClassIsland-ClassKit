@@ -88,7 +88,10 @@ data class LeaveUiState(
     val days: List<LeaveDay>
         get() {
             val byDate = items.groupBy { it.date }
-            return weekDates(weekOffset, today).mapNotNull { date ->
+            return weekDates(weekOffset, today)
+                // 过去的日子翻它没意义，只留今天及以后。
+                .filter { !it.isBefore(today) }
+                .mapNotNull { date ->
                 val dayItems = byDate[date.toIsoDate()].orEmpty()
                 if (dayItems.isEmpty()) {
                     null

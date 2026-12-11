@@ -66,15 +66,17 @@ class LeaveViewModel(
         if (state.baseUrl.isBlank()) return
         if (loadJob?.isActive == true) return
 
-        val dates = weekDates(state.weekOffset, state.today)
+        val week = weekDates(state.weekOffset, state.today)
+        // 今天以前的记录不再有意义，本周就只从今天开始取。
+        val from = if (state.weekOffset == 0) state.today else week.first()
         _uiState.update { it.copy(loadStatus = LeaveLoadStatus.Loading) }
         loadJob = viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 BroadcastApi.getLeave(
                     baseUrl = state.baseUrl,
                     token = state.token,
-                    from = dates.first().toIsoDate(),
-                    to = dates.last().toIsoDate(),
+                    from = from.toIsoDate(),
+                    to = week.last().toIsoDate(),
                 )
             }
             _uiState.update {

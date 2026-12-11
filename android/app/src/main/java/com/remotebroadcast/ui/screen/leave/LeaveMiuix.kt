@@ -1,6 +1,7 @@
 package com.remotebroadcast.ui.screen.leave
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -309,33 +310,38 @@ private fun LeaveFormCard(state: LeaveUiState, actions: LeaveActions) {
             )
             Spacer(Modifier.height(12.dp))
 
-            TextField(
-                value = nameInput,
-                onValueChange = { nameInput = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.leave_name_label),
-                useLabelAsPlaceholder = true,
-            )
-            Spacer(Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(
-                    text = stringResource(R.string.leave_name_add),
+                TextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.leave_name_label),
+                    useLabelAsPlaceholder = true,
+                )
+                Button(
                     onClick = {
                         if (nameInput.isNotBlank()) {
                             actions.onNameAdd(nameInput)
                             nameInput = ""
                         }
                     },
-                )
-                Text(
-                    text = stringResource(R.string.leave_name_hint),
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    color = colorScheme.onSurfaceVariantSummary,
-                )
+                ) {
+                    Text(
+                        text = stringResource(R.string.leave_name_add),
+                        fontSize = MiuixTheme.textStyles.button.fontSize,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.leave_name_hint),
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
 
             if (state.names.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -494,14 +500,21 @@ private fun Segment(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colorScheme.primary else colorScheme.surfaceContainer)
+            // 选中实心主色，未选中一层明显的填充 + 描边，两者一眼能分开。
+            .background(if (selected) colorScheme.primary else colorScheme.surfaceContainerHigh)
+            .border(
+                width = 1.dp,
+                color = if (selected) colorScheme.primary else colorScheme.outline,
+                shape = RoundedCornerShape(10.dp),
+            )
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 10.dp),
+            .padding(vertical = 9.dp, horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontSize = MiuixTheme.textStyles.body2.fontSize,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             color = if (selected) colorScheme.onPrimary else colorScheme.onSurface,
             maxLines = 1,
         )
