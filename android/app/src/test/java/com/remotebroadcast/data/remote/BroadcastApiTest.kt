@@ -113,4 +113,52 @@ class BroadcastApiTest {
         assertEquals("班级管理", BroadcastApi.serviceNameOf("{\"ok\":true,\"name\":\"班级管理\"}"))
         assertEquals("", BroadcastApi.serviceNameOf("{\"ok\":true}"))
     }
+
+    @Test
+    fun leaveQueryCarriesBothDates() {
+        assertEquals("from=2026-12-07&to=2026-12-13", BroadcastApi.leaveQuery("2026-12-07", "2026-12-13"))
+    }
+
+    @Test
+    fun addLeaveBodyDropsBlankNamesAndDuplicates() {
+        val body = BroadcastApi.addLeaveBody(
+            names = listOf(" 施佳乐 ", "李华栋", "施佳乐", "   "),
+            dates = listOf("2026-12-11", "2026-12-12"),
+            period = "am",
+            reason = "sick",
+        )
+        assertEquals(
+            "{\"names\":[\"施佳乐\",\"李华栋\"],\"dates\":[\"2026-12-11\",\"2026-12-12\"],\"period\":\"am\",\"reason\":\"sick\"}",
+            body,
+        )
+    }
+
+    @Test
+    fun addLeaveBodyEscapesQuotesInNames() {
+        val body = BroadcastApi.addLeaveBody(
+            names = listOf("带\"引号"),
+            dates = listOf("2026-12-11"),
+            period = "full",
+            reason = "personal",
+        )
+        assertTrue(body.contains("带\\\"引号"))
+    }
+
+    @Test
+    fun removeLeaveBodyEscapesName() {
+        assertEquals(
+            "{\"name\":\"张三\",\"date\":\"2026-12-11\"}",
+            BroadcastApi.removeLeaveBody("张三", "2026-12-11"),
+        )
+    }
+
+    @Test
+    fun missingLeaveRecordMapsToNotFound() {
+        assertEquals(BroadcastFailure.NOT_FOUND, BroadcastApi.classifyFailure(404))
+    }
+
+    @Test
+    fun permissionsDefaultToLeaveAllowedWhenFieldIsAbsent() {
+        assertTrue(Permissions().leave)
+    }
 }

@@ -101,7 +101,11 @@ private class MainPageState(
 }
 
 object MainPagerConfig {
-    const val PAGE_COUNT = 3
+    const val PAGE_HOME = 0
+    const val PAGE_BROADCAST = 1
+    const val PAGE_LEAVE = 2
+    const val PAGE_SETTINGS = 3
+    const val PAGE_COUNT = 4
     const val LAST_PAGE_INDEX = PAGE_COUNT - 1
 
     fun coercePage(page: Int): Int = page.coerceIn(0, LAST_PAGE_INDEX)
