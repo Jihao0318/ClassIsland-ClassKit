@@ -23,6 +23,7 @@ class MainPagerState(
     val pagerState: PagerState,
     private val coroutineScope: CoroutineScope,
     private val animatePageChanges: Boolean,
+    initialPages: List<BottomBarDestination> = BottomBarDestination.entries,
 ) {
     var selectedPage by mutableIntStateOf(pagerState.currentPage)
         private set
