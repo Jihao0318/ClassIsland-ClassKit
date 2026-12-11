@@ -114,7 +114,14 @@ public partial class ToastWindow : Window
     {
         var scale = Math.Clamp(settings.ToastScale, 60, 250) / 100.0;
 
-        Width = 380 * scale;
+        // 宽度按内容算：名字越长越宽，短就窄一点；上限卡住后由 TextBlock 折行。
+        var lines = NamesText.Text?.Split('\n') ?? [];
+        var longest = lines.Length == 0 ? 0 : lines.Max(line => line.Length);
+        var namesWidth = Math.Clamp(longest * 14.0, 110, 240);
+        var titleWidth = (TitleText.Text?.Length ?? 0) * 15.0;
+        var need = Math.Max(titleWidth, namesWidth + (AckButton.IsVisible ? 150 + 12 : 0));
+
+        Width = Math.Clamp(need + 34, 230, 420) * scale;
         MaxHeight = 400 * scale;
 
         TitleText.FontSize = 15 * scale;
@@ -132,7 +139,7 @@ public partial class ToastWindow : Window
         AckButton.Width = 150 * scale;
         AckButton.Margin = new Thickness(0, 12 * scale, 0, 0);
 
-        RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 18 * scale, 18 * scale);
+        RootBorder.Padding = new Thickness(16 * scale, 14 * scale, 16 * scale, 16 * scale);
         RootBorder.CornerRadius = new CornerRadius(12 * scale);
         RootBorder.BorderThickness = new Thickness(1);
 

@@ -22,9 +22,9 @@
             CornerRadius="12"
             Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
             Padding="20,14,16,18">
-        <Grid RowDefinitions="Auto,*,Auto">
+        <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
             <!-- 标题栏：拖动区域 + 右上角关闭 -->
-            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <Grid x:Name="TitleBar" Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
                 <TextBlock x:Name="TitleText"
                            Grid.Column="0"
                            Text="今日请假"
@@ -53,8 +53,11 @@
                 </Button>
             </Grid>
 
-            <!-- 名单 -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <!-- 名单：左边一列，右边留给「我知道了」 -->
+            <ScrollViewer Grid.Row="1" Grid.Column="0"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Margin="0,0,10,0">
                 <TextBlock x:Name="NamesText"
                            FontSize="14"
                            LineHeight="22"
@@ -62,12 +65,14 @@
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </ScrollViewer>
 
-            <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
+            <!-- “我知道了”：和名单并排，不占额外一行，窗口也就不会被拉高 -->
             <Button x:Name="AckButton"
-                    Grid.Row="2"
+                    Grid.Row="1"
+                    Grid.Column="1"
                     Classes="accent"
                     Content="我知道了"
                     IsVisible="False"
+                    VerticalAlignment="Center"
                     HorizontalAlignment="Right" />
         </Grid>
     </Border>
