@@ -31,12 +31,15 @@ fun downloadApk(url: String, onProgress: (Int) -> Unit): java.io.File {
     val target = java.io.File(templateApp.cacheDir, "update.apk")
     if (target.exists()) target.delete()
 
+    // 记在闭包外面：use 块结束后还要拿它校验文件完整性。
+    var expected = -1L
     client.newCall(request).execute().use { response ->
         if (!response.isSuccessful) {
             error("HTTP " + response.code)
         }
         val body = response.body
         val total = body.contentLength()
+        expected = total
         body.byteStream().use { input ->
             target.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
@@ -55,7 +58,7 @@ fun downloadApk(url: String, onProgress: (Int) -> Unit): java.io.File {
             }
         }
     }
-    if (total > 0 && target.length() != total) {
+    if (expected > 0 && target.length() != expected) {
         target.delete()
         error("文件不完整")
     }
