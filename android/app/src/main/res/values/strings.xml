@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">Class Manager</string>
+    <string name="app_name" translatable="false">班级管理</string>
     <string name="home_device_model">Device model</string>
     <string name="home_android_version">Android version</string>
     <string name="about_source_link">View source on %1$s</string>
