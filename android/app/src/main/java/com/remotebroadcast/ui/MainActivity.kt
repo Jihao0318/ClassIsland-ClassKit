@@ -29,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.remotebroadcast.ui.component.bottombar.BottomBar
+import com.remotebroadcast.ui.component.bottombar.BottomBarDestination
 import com.remotebroadcast.ui.component.bottombar.MainPagerState
 import com.remotebroadcast.ui.component.bottombar.SideRail
 import com.remotebroadcast.ui.component.bottombar.rememberMainPagerState
@@ -68,7 +70,6 @@ import com.remotebroadcast.ui.theme.LocalEnableFloatingBottomBarBlur
 import com.remotebroadcast.ui.util.rememberBlurBackdrop
 import com.remotebroadcast.ui.util.rememberContentReady
 import com.remotebroadcast.ui.viewmodel.MainActivityViewModel
-import com.remotebroadcast.ui.viewmodel.MainPagerConfig
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -143,8 +144,9 @@ class MainActivity : ComponentActivity() {
                     }
                     val mainScreenEntry = @Composable {
                         MainScreen(
-                            initialPage = selectedMainPage,
+                            initialPageName = selectedMainPage,
                             pagerInterceptionMode = uiState.pagerInterceptionMode,
+                            leaveAllowed = uiState.leaveAllowed,
                             onPageChanged = viewModel::setSelectedMainPage,
                         )
                     }
@@ -185,17 +187,36 @@ val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("Loca
 
 @Composable
 fun MainScreen(
-    initialPage: Int = 0,
+    initialPageName: String = "Home",
     pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxisInterceptor.ordinal,
-    onPageChanged: (Int) -> Unit = {},
+    leaveAllowed: Boolean? = null,
+    onPageChanged: (String) -> Unit = {},
 ) {
     val navController = LocalNavigator.current
     val enableBlur = LocalEnableBlur.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
-    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { MainPagerConfig.PAGE_COUNT })
-    val mainPagerState = rememberMainPagerState(pagerState, animatePageChanges = !useNavigationRail)
+    // 没有考勤权限就干脆不给这一页；查回来之前也先不显示。
+    val pages = remember(leaveAllowed) {
+        BottomBarDestination.entries.filter {
+            it != BottomBarDestination.Leave || leaveAllowed == true
+        }
+    }
+    val initialIndex = pages.indexOfFirst { it.name == initialPageName }.coerceAtLeast(0)
+    // pages 一变就重建 pager：这样「上次停在请假页」在权限查回来后能落到同一页。
+    val pagerState = key(pages) {
+        rememberPagerState(initialPage = initialIndex, pageCount = { pages.size })
+    }
+    val mainPagerState = rememberMainPagerState(
+        pagerState = pagerState,
+        animatePageChanges = !useNavigationRail,
+        initialPages = pages,
+    )
+
+    LaunchedEffect(pages) {
+        mainPagerState.setPages(pages)
+    }
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) { PagerInterceptionMode.Native }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
     val surfaceColor = MiuixTheme.colorScheme.surface
@@ -207,8 +228,8 @@ fun MainScreen(
     }
 
     val settledPage = mainPagerState.pagerState.settledPage
-    LaunchedEffect(settledPage) {
-        onPageChanged(settledPage)
+    LaunchedEffect(settledPage, pages) {
+        pages.getOrNull(settledPage)?.let { onPageChanged(it.name) }
     }
 
     val currentPage = mainPagerState.pagerState.currentPage
@@ -246,11 +267,16 @@ fun MainScreen(
                     ),
                 ) { page ->
                     val isCurrentPage = page == settledPage
-                    when (page) {
-                        0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                        1 -> if (isCurrentPage || contentReady) LeavePager(bottomInnerPadding, isCurrentPage)
-                        2 -> if (isCurrentPage || contentReady) BroadcastPager(bottomInnerPadding, isCurrentPage)
-                        3 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                    when (pages.getOrNull(page)) {
+                        BottomBarDestination.Home ->
+                            if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
+                        BottomBarDestination.Leave ->
+                            if (isCurrentPage || contentReady) LeavePager(bottomInnerPadding, isCurrentPage)
+                        BottomBarDestination.Broadcast ->
+                            if (isCurrentPage || contentReady) BroadcastPager(bottomInnerPadding, isCurrentPage)
+                        BottomBarDestination.Setting ->
+                            if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                        null -> Unit
                     }
                 }
             }

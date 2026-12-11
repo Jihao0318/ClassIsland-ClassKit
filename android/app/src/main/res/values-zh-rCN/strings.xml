@@ -181,7 +181,6 @@
     <string name="leave_refresh">刷新</string>
     <string name="leave_empty">这一周还没有请假记录。</string>
     <string name="leave_loading">正在读取…</string>
-    <string name="leave_add">登记请假</string>
     <string name="leave_form_title">登记请假</string>
     <string name="leave_name_label">学生姓名</string>
     <string name="leave_name_add">添加</string>
@@ -218,4 +217,7 @@
     <string name="update_tap_to_install">已下载，点这里安装。</string>
     <string name="update_permission_needed">请允许本应用安装应用，然后返回。</string>
     <string name="update_failed">下载失败：%1$s</string>
+    <string name="leave_incomplete">请先添加姓名，并至少选一天。</string>
+    <string name="leave_collapse">收起</string>
+    <string name="leave_expand">展开</string>
 </resources>

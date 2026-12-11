@@ -12,7 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remotebroadcast.ui.LocalMainPagerState
-import com.remotebroadcast.ui.viewmodel.MainPagerConfig
+import com.remotebroadcast.ui.component.bottombar.BottomBarDestination
 import com.remotebroadcast.ui.navigation3.Navigator
 import com.remotebroadcast.ui.viewmodel.BroadcastViewModel
 import com.remotebroadcast.ui.viewmodel.HomeViewModel
@@ -57,7 +57,7 @@ fun HomePager(
         onServerStatusRefresh = {
             if (serverStatus.baseUrl.isBlank()) {
                 mainPagerState.requestSettingsEdit("url")
-                mainPagerState.animateToPage(MainPagerConfig.PAGE_SETTINGS)
+                mainPagerState.animateToDestination(BottomBarDestination.Setting)
             } else {
                 statusViewModel.check(showBusy = true)
                 broadcastViewModel.refreshPermissions()
@@ -65,7 +65,7 @@ fun HomePager(
         },
         onGoBroadcast = {
             mainPagerState.requestBroadcastFocus()
-            mainPagerState.animateToPage(MainPagerConfig.PAGE_BROADCAST)
+            mainPagerState.animateToDestination(BottomBarDestination.Broadcast)
         },
         onOpenUrl = uriHandler::openUri,
         onDownloadUpdate = viewModel::downloadUpdate,

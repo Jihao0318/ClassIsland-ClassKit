@@ -182,7 +182,6 @@
     <string name="leave_refresh">Refresh</string>
     <string name="leave_empty">No leave records this week.</string>
     <string name="leave_loading">Loading…</string>
-    <string name="leave_add">Register leave</string>
     <string name="leave_form_title">Register leave</string>
     <string name="leave_name_label">Student name</string>
     <string name="leave_name_add">Add</string>
@@ -219,4 +218,7 @@
     <string name="update_tap_to_install">Downloaded. Tap to install.</string>
     <string name="update_permission_needed">Allow this app to install packages, then come back.</string>
     <string name="update_failed">Download failed: %1$s</string>
+    <string name="leave_incomplete">Add a name and pick at least one day first.</string>
+    <string name="leave_collapse">Collapse</string>
+    <string name="leave_expand">Expand</string>
 </resources>

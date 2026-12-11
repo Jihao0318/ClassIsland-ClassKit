@@ -58,6 +58,32 @@ class MainPagerState(
         pendingSettingsEdit = null
     }
 
+    /** 当前可见的页面：没权限的页（请假）根本不在这个列表里。 */
+    var pages: List<BottomBarDestination> by mutableStateOf(initialPages)
+        private set
+
+    /**
+     * 页面集合变了（权限查回来）就换一份。
+     * 记住换之前停在哪一页，换完按「同一个页面」找新下标——
+     * 只在数字上收敛会把停在喊话页的人顶到请假页去。
+     */
+    fun setPages(next: List<BottomBarDestination>) {
+        if (pages == next) return
+        val current = pages.getOrNull(selectedPage)
+        pages = next
+        val target = next.indexOf(current).takeIf { it >= 0 }
+            ?: selectedPage.coerceIn(0, next.lastIndex.coerceAtLeast(0))
+        if (target != selectedPage) {
+            selectedPage = target
+            coroutineScope.launch { pagerState.scrollToPage(target) }
+        }
+    }
+
+    fun animateToDestination(destination: BottomBarDestination) {
+        val index = pages.indexOf(destination)
+        if (index >= 0) animateToPage(index)
+    }
+
     fun animateToPage(targetIndex: Int) {
         if (targetIndex == selectedPage) return
 
@@ -97,9 +123,10 @@ fun rememberMainPagerState(
     pagerState: PagerState,
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
     animatePageChanges: Boolean = true,
+    initialPages: List<BottomBarDestination> = BottomBarDestination.entries,
 ): MainPagerState {
-    return remember(pagerState, coroutineScope, animatePageChanges) {
-        MainPagerState(pagerState, coroutineScope, animatePageChanges)
+    return remember(pagerState, coroutineScope, animatePageChanges, initialPages) {
+        MainPagerState(pagerState, coroutineScope, animatePageChanges, initialPages)
     }
 }
 

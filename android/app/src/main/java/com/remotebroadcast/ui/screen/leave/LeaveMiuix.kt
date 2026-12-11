@@ -24,9 +24,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -135,10 +136,10 @@ fun LeavePagerMiuix(
                             stringForSubmitStatus(state.submitStatus)?.let { message ->
                                 WarningCard(
                                     message = message,
-                                    level = if (state.submitStatus is LeaveSubmitStatus.Failed) {
-                                        WarningLevel.Error
-                                    } else {
-                                        WarningLevel.Success
+                                    level = when (state.submitStatus) {
+                                        is LeaveSubmitStatus.Failed -> WarningLevel.Error
+                                        is LeaveSubmitStatus.Incomplete -> WarningLevel.Notice
+                                        else -> WarningLevel.Success
                                     },
                                 )
                             }
@@ -148,21 +149,8 @@ fun LeavePagerMiuix(
                                     message = stringResource(R.string.leave_no_permission),
                                     level = WarningLevel.Error,
                                 )
-                            } else if (state.formOpen) {
-                                LeaveFormCard(state, actions)
                             } else {
-                                Button(
-                                    onClick = actions.onOpenForm,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Add,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(text = stringResource(R.string.leave_add))
-                                }
+                                LeaveFormCard(state, actions)
                             }
 
                             if (state.isEmpty) {
@@ -303,11 +291,33 @@ private fun LeaveFormCard(state: LeaveUiState, actions: LeaveActions) {
 
     Card {
         Column(modifier = Modifier.padding(CARD_INNER)) {
-            Text(
-                text = stringResource(R.string.leave_form_title),
-                fontSize = MiuixTheme.textStyles.title4.fontSize,
-                fontWeight = FontWeight.Medium,
-            )
+            // 标题栏兼折叠开关：默认展开，点一下收起。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        if (state.formOpen) actions.onCloseForm() else actions.onOpenForm()
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.leave_form_title),
+                    fontSize = MiuixTheme.textStyles.title4.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (state.formOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = stringResource(
+                        if (state.formOpen) R.string.leave_collapse else R.string.leave_expand
+                    ),
+                    modifier = Modifier.size(20.dp),
+                    tint = colorScheme.onSurfaceVariantSummary,
+                )
+            }
+
+            if (state.formOpen) {
             Spacer(Modifier.height(12.dp))
 
             Row(
@@ -423,16 +433,34 @@ private fun LeaveFormCard(state: LeaveUiState, actions: LeaveActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(
                     text = stringResource(R.string.leave_cancel),
-                    onClick = actions.onCloseForm,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
                     onClick = {
-                        if (state.draftValid && state.submitStatus !is LeaveSubmitStatus.Sending) {
-                            actions.onSubmit()
-                        }
+                        nameInput = ""
+                        actions.onCloseForm()
                     },
                     modifier = Modifier.weight(1f),
+                )
+                // 主操作给强调色，和「取消」明确分开。
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (state.submitStatus is LeaveSubmitStatus.Sending) {
+                                colorScheme.primary.copy(alpha = 0.45f)
+                            } else {
+                                colorScheme.primary
+                            },
+                        )
+                        .clickable(enabled = state.submitStatus !is LeaveSubmitStatus.Sending) {
+                            // 输入框里还没点「添加」的名字，直接算进这次登记，别让人白填。
+                            if (nameInput.isNotBlank()) {
+                                actions.onNameAdd(nameInput)
+                                nameInput = ""
+                            }
+                            actions.onSubmit()
+                        },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = if (state.submitStatus is LeaveSubmitStatus.Sending) {
@@ -442,8 +470,10 @@ private fun LeaveFormCard(state: LeaveUiState, actions: LeaveActions) {
                         },
                         fontSize = MiuixTheme.textStyles.button.fontSize,
                         fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onPrimary,
                     )
                 }
+            }
             }
         }
     }
