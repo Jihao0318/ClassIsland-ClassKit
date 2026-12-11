@@ -63,4 +63,4 @@ repeat 可选，1–5 遍，不写就用设置里的「重复遍数」；遍数�
 - 接口那张图不落盘：JPEG 在内存里编好直接写进响应。只有设置页「试拍一张」会写文件，固定覆盖
   %TEMP%\RemoteSpeak 试拍.jpg，拍完可以一键删。
 
-项目主页：<https://github.com/Jihao0318/ClassIsland-RemoteSpeak>
+项目主页：<https://github.com/Jihao0318/ClassIsland-ClassKit>

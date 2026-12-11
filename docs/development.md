@@ -8,8 +8,8 @@
 ## 构建
 
 ```bash
-git clone https://github.com/Jihao0318/ClassIsland-RemoteSpeak.git
-cd ClassIsland-RemoteSpeak
+git clone https://github.com/Jihao0318/ClassIsland-ClassKit.git
+cd ClassIsland-ClassKit
 
 dotnet build RemoteSpeak/RemoteSpeak.csproj -c Release -p:CreateCipx=true -p:GenerateHashSummary=false
 ```

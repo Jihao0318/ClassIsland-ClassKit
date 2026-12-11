@@ -26,7 +26,7 @@ fun downloadChannels(url: String): List<DownloadChannel> {
 
 fun checkNewVersion(): LatestVersionInfo {
     if (!isNetworkAvailable(templateApp)) return LatestVersionInfo()
-    val url = "https://api.github.com/repos/Jihao0318/ClassIsland-RemoteSpeak/releases/latest"
+    val url = "https://api.github.com/repos/Jihao0318/ClassIsland-ClassKit/releases/latest"
     // default null value if failed
     val defaultValue = LatestVersionInfo()
     runCatching {
