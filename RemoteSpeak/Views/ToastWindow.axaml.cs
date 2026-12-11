@@ -95,7 +95,8 @@ public partial class ToastWindow : Window
         CloseButton.Width = 28 * scale;
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
-        RootBorder.Padding = new Thickness(20 * scale, 10 * scale, 16 * scale, 12 * scale);
+        // 上面留够：标题贴着圆角上沿会显得头重脚轻；下沿比上沿略小一点才顺眼。
+        RootBorder.Padding = new Thickness(20 * scale, 16 * scale, 16 * scale, 12 * scale);
 
         // 标题和名单之间要留出和下面动作栏同一量级的呼吸感，之前写死 8 太挤。
         TitleBar.Margin = new Thickness(0, 0, 0, 14 * scale);
