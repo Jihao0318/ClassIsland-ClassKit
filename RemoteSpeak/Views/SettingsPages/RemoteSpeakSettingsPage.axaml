@@ -141,7 +141,7 @@
                 <Grid ColumnDefinitions="72,124,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="GET" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="/health" FontSize="12" FontFamily="Consolas" />
-                    <TextBlock Grid.Row="0" Grid.Column="2" Text="探活，回 { &quot;ok&quot;: true, &quot;name&quot;: &quot;远程播报&quot; }；不校验 Token"
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="探活，回 { &quot;ok&quot;: true, &quot;name&quot;: &quot;班级管理&quot; }；不校验 Token"
                                FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="POST" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,6,0,0" />
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="/speak" FontSize="12" FontFamily="Consolas" Margin="0,6,0,0" />
@@ -261,7 +261,7 @@
             </fa:SettingsExpander>
 
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE0C1;}"
-                                 Header="关于远程播报">
+                                 Header="关于班级管理">
                 <TextBlock Text="{Binding AboutText}"
                            Margin="0,10,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

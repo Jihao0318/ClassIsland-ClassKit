@@ -110,7 +110,7 @@ class BroadcastApiTest {
 
     @Test
     fun healthBodyServiceNameIsParsed() {
-        assertEquals("远程播报", BroadcastApi.serviceNameOf("{\"ok\":true,\"name\":\"远程播报\"}"))
+        assertEquals("班级管理", BroadcastApi.serviceNameOf("{\"ok\":true,\"name\":\"班级管理\"}"))
         assertEquals("", BroadcastApi.serviceNameOf("{\"ok\":true}"))
     }
 }

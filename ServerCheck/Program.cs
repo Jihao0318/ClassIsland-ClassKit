@@ -71,7 +71,7 @@ async Task<(int status, string body)> Send(
 // 1. 健康检查不校验 Token
 var health = await Send("GET", "/health");
 Check("GET /health = 200", health.status == 200, health.status.ToString());
-Check("健康检查带名字", health.body.Contains("远程播报"), health.body);
+Check("健康检查带名字", health.body.Contains("班级管理"), health.body);
 
 var root = await Send("GET", "/");
 Check("GET / = 200", root.status == 200, root.status.ToString());
