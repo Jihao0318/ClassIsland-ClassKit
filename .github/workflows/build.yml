@@ -1,31 +1,11 @@
 name: Build
 
 on:
+  # 只在打 tag 发版时跑一次；平时提交不触发。
   push:
-    branches:
-      - main
-      - master
-    paths:
-      - "RemoteSpeak/**"
-      - "ServerCheck/**"
-      - "docs/**"
-      - "README.md"
-      - "Icon.svg"
-      - ".github/workflows/build.yml"
     tags:
       - "[0-9]*.[0-9]*.[0-9]*.[0-9]*"
       - "v[0-9]*.[0-9]*.[0-9]*.[0-9]*"
-  pull_request:
-    branches:
-      - main
-      - master
-    paths:
-      - "RemoteSpeak/**"
-      - "ServerCheck/**"
-      - "docs/**"
-      - "README.md"
-      - "Icon.svg"
-      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
