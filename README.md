@@ -132,7 +132,9 @@ dotnet run --project ServerCheck -- --leave
 
 ## 反馈
 
-遇到问题、想加功能，欢迎提 [Issue](https://github.com/Jihao0318/ClassIsland-ClassKit/issues)。
+> 本项目代码由 AI 编写，如有不足请口下留情。
+
+遇到问题、想加功能，欢迎提 [Issue](https://github.com/Jihao0318/ClassIsland-ClassKit/issues)；也欢迎直接提交 [PR](https://github.com/Jihao0318/ClassIsland-ClassKit/pulls)。
 
 ## 许可证
 
