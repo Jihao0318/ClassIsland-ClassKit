@@ -124,9 +124,10 @@ public partial class ToastWindow : Window
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
 
-        // 按钮保持改之前那版的原样：不跟着比例放大，圆角用主题默认。
-        AckButton.FontSize = 13;
-        AckButton.Padding = new Thickness(20, 8, 20, 8);
+        // 窗口大小不变，只把这个按钮放大到看着舒服的尺寸。
+        AckButton.FontSize = 18;
+        AckButton.Padding = new Thickness(32, 13, 32, 13);
+        AckButton.CornerRadius = new CornerRadius(6);
         AckButton.Margin = new Thickness(0, 16, 0, 0);
 
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
