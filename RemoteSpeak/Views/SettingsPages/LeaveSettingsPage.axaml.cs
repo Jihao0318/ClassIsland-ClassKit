@@ -48,6 +48,8 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private int _tableWeekOffset;
 
+    private LeaveRecord? _lastDeleted;
+
     private readonly record struct PeriodOption(LeavePeriod Period, string Title, string Description);
 
     private readonly record struct ReasonOption(string Reason, string Title, string Description);
@@ -77,8 +79,9 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
         _selectedDays.Add(DayIndex(Today()));
 
-        // 步骤徽章用主题色的浅底；发送按钮用系统自带的强调色样式（取不到就退回普通按钮，不会崩）。
-        var tint = AccentBrush(0.14);
+        // 步骤徽章用实心强调色底：浅底 + AccentTextFillColorPrimaryBrush（那是「强调色底上的字」）
+        // 在浅色主题下等于白字贴白底，等于没画。
+        var tint = AccentBrush(1);
         Step1Badge.Background = tint;
         Step2Badge.Background = tint;
         Step3Badge.Background = tint;
@@ -160,7 +163,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
                     new TextBlock
                     {
                         Text = $"{date.Month}/{date.Day}",
-                        FontSize = 11.5,
+                        FontSize = 12,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         Opacity = 0.7,
                     },
@@ -172,7 +175,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
                 content.Children.Add(new TextBlock
                 {
                     Text = "今天",
-                    FontSize = 9.5,
+                    FontSize = 11,
                     FontWeight = FontWeight.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
@@ -195,6 +198,35 @@ public partial class LeaveSettingsPage : SettingsPageBase
         }
 
         UpdateDatePreview();
+    }
+
+    /// <summary>一次点满工作日，省得一周点五次。</summary>
+    private void ButtonSelectWorkdays_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _selectedDays.Clear();
+        for (var i = 0; i < 5; i++)
+        {
+            _selectedDays.Add(i);
+        }
+
+        BuildWeekdayCards();
+    }
+
+    private void ButtonSelectAllDays_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _selectedDays.Clear();
+        for (var i = 0; i < 7; i++)
+        {
+            _selectedDays.Add(i);
+        }
+
+        BuildWeekdayCards();
+    }
+
+    private void ButtonClearDays_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _selectedDays.Clear();
+        BuildWeekdayCards();
     }
 
     private void OnWeekdayClick(object? sender, RoutedEventArgs e)
@@ -332,13 +364,13 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
         if (names.Count == 0)
         {
-            AddResultTextBlock.Text = "请先输入至少一位请假学生的姓名。";
+            ShowFormError("请先输入至少一位请假学生的姓名。");
             return;
         }
 
         if (_selectedDays.Count == 0)
         {
-            AddResultTextBlock.Text = "请至少选一天。";
+            ShowFormError("请至少选一天。");
             return;
         }
 
@@ -354,18 +386,28 @@ public partial class LeaveSettingsPage : SettingsPageBase
             }))
             .ToList();
 
-        if (!Store.MergeRange(days[0], days[^1], records))
+        if (!Store.MergeDates(days, records))
         {
-            AddResultTextBlock.Text = "写不进去：名字太长或一次条数超了。";
+            ShowFormError(LeaveStore.ValidateBatch(days, records) ?? "写不进去：名字太长或一次条数超了。");
             return;
         }
 
+        AddInfoBar.IsOpen = false;
         AddResultTextBlock.Text =
             $"已写入 {names.Count} 人 × {days.Count} 天 = {records.Count} 条（{PeriodName(_selectedPeriod)} · {LeaveReasons.ToLabel(_selectedReason)}）。";
 
         NameBox.Text = "";
         _tableWeekOffset = _formWeekOffset;
         RefreshTable();
+    }
+
+    /// <summary>表单校验失败：红色 InfoBar，比一行灰字显眼，也不再和说明文字混在一起。</summary>
+    private void ShowFormError(string message)
+    {
+        AddResultTextBlock.Text = "";
+        AddInfoBar.Severity = InfoBarSeverity.Error;
+        AddInfoBar.Message = message;
+        AddInfoBar.IsOpen = true;
     }
 
     private void ButtonTestAnnounce_OnClick(object? sender, RoutedEventArgs e)
@@ -435,8 +477,34 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
-            Store.RemoveRecord(record.Name, record.Date);
+            DeleteWithUndo(record);
         }
+    }
+
+    /// <summary>删掉一条，并把「撤销」摆在表格上方，误点还有退路。</summary>
+    private void DeleteWithUndo(LeaveRecord record)
+    {
+        if (!Store.RemoveRecord(record.Name, record.Date))
+        {
+            return;
+        }
+
+        _lastDeleted = record;
+        TableInfoBar.Severity = InfoBarSeverity.Success;
+        TableInfoBar.Message = $"已删除 {record.Name} {record.Date:M月d日} 的请假。";
+        TableInfoBar.IsOpen = true;
+    }
+
+    private void ButtonUndoDelete_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_lastDeleted is null)
+        {
+            return;
+        }
+
+        Store.MergeDates([_lastDeleted.Date], [_lastDeleted]);
+        TableInfoBar.IsOpen = false;
+        _lastDeleted = null;
     }
 
     private void RefreshTable()
@@ -472,13 +540,20 @@ public partial class LeaveSettingsPage : SettingsPageBase
         }
 
         LeaveGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        LeaveGrid.Children.Add(Place(new TextBlock
+        LeaveGrid.Children.Add(Place(new Border
         {
-            Text = "学生姓名",
-            FontSize = 12.5,
-            Foreground = ThemeBrush("TextFillColorSecondaryBrush"),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
+            Background = ThemeBrush("LayerFillColorDefaultBrush"),
+            Padding = new Thickness(0, 12, 0, 10),
+            BorderBrush = ThemeBrush("ControlStrokeColorDefaultBrush"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Margin = new Thickness(0, 0, 3, 0),
+            Child = new TextBlock
+            {
+                Text = "学生姓名",
+                FontSize = 12.5,
+                Foreground = ThemeBrush("TextFillColorSecondaryBrush"),
+                VerticalAlignment = VerticalAlignment.Center,
+            },
         }, 0, 0));
 
         for (var i = 0; i < 7; i++)
@@ -546,7 +621,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
                 Child = new TextBlock
                 {
                     Text = "今天",
-                    FontSize = 10,
+                    FontSize = 11.5,
                     FontWeight = FontWeight.Bold,
                     Foreground = ThemeBrush("TextOnAccentFillColorPrimaryBrush"),
                 },
@@ -557,6 +632,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
         {
             Background = isToday ? AccentBrush(0.08) : ThemeBrush("LayerFillColorDefaultBrush"),
             Padding = new Thickness(4, 12, 4, 10),
+            Margin = new Thickness(3, 0, 3, 0),
             BorderBrush = ThemeBrush("ControlStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Child = new StackPanel
@@ -581,17 +657,19 @@ public partial class LeaveSettingsPage : SettingsPageBase
     private Control BuildCell(LeaveRecord? record, bool isToday)
     {
         var hasLeave = record != null;
+        var normal = hasLeave ? AccentBrush(0.10) : isToday ? AccentBrush(0.03) : Brushes.Transparent;
         var cell = new Border
         {
             Height = 38,
             CornerRadius = new CornerRadius(6),
             Margin = new Thickness(3, 4, 3, 4),
-            Background = hasLeave ? AccentBrush(0.10) : isToday ? AccentBrush(0.03) : Brushes.Transparent,
+            Background = normal,
             BorderBrush = hasLeave ? AccentBrush(1) : Brushes.Transparent,
             BorderThickness = new Thickness(hasLeave ? 1 : 0),
             Child = new TextBlock
             {
-                Text = hasLeave ? "请假" : "—",
+                // 上午 / 下午 / 全天写出来：请半天的人和请一整天的人不该长得一样。
+                Text = hasLeave ? PeriodName(record!.Period) : "—",
                 FontSize = 12.5,
                 FontWeight = hasLeave ? FontWeight.SemiBold : FontWeight.Normal,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -603,11 +681,25 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
         if (hasLeave)
         {
+            // 能 Tab 到、能回车触发，鼠标悬停给一点反馈。
             cell.Cursor = new Cursor(StandardCursorType.Hand);
+            cell.Focusable = true;
             cell.PointerPressed += OnCellPressed;
+            cell.KeyDown += OnCellKeyDown;
+            cell.PointerEntered += (_, _) => cell.Background = AccentBrush(0.22);
+            cell.PointerExited += (_, _) => cell.Background = normal;
         }
 
         return cell;
+    }
+
+    private void OnCellKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is Border { Tag: LeaveRecord record } && e.Key is Key.Enter or Key.Space)
+        {
+            e.Handled = true;
+            DeleteWithUndo(record);
+        }
     }
 
     private static Control Place(Control child, int row, int column)

@@ -101,7 +101,9 @@ public partial class LeaveSettings : ObservableObject
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
         WordsPerSecond = WordsPerSecond is > 0.5 and < 50 ? WordsPerSecond : 4.5;
         MaxDurationSeconds = Math.Clamp(MaxDurationSeconds, 5, 600);
-        ToastSeconds = Math.Clamp(ToastSeconds, 3, 600);
+        // 按钮还灰着窗口就自己关了，等于永远点不到：停留时间必须比倒计时长。
+        ToastAckDelaySeconds = Math.Clamp(ToastAckDelaySeconds, 0, 597);
+        ToastSeconds = Math.Clamp(ToastSeconds, ToastAckDelaySeconds + 3, 600);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
         ToastAckDelaySeconds = Math.Clamp(ToastAckDelaySeconds, 0, 600);
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();

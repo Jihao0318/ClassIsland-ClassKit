@@ -27,6 +27,8 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private readonly ILogger<LeaveNotificationProvider> _logger;
 
     private ToastWindow? _toast;
+    private DateOnly? _lastAnnouncedDate;
+    private int _lastAnnouncedIndex = -1;
 
     public LeaveNotificationProvider(
         ILessonsService lessons,
@@ -89,6 +91,17 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             {
                 return;
             }
+
+            // 宿主可能重放 OnClass（改课表、休眠唤醒、重进课程状态），同一节课只反应一次。
+            var date = DateOnly.FromDateTime(_exactTime.GetCurrentLocalDateTime());
+            var index = _lessons.CurrentSelectedIndex;
+            if (_lastAnnouncedDate == date && _lastAnnouncedIndex == index)
+            {
+                return;
+            }
+
+            _lastAnnouncedDate = date;
+            _lastAnnouncedIndex = index;
 
             // 提醒和窗口是两个独立开关：可以只弹窗口不出声，也可以只发提醒。
             if (_settings.Leave.AnnounceEnabled)
@@ -196,17 +209,27 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             return false;
         }
 
-        var ordinal = 0;
+        // 本节之前有几个上课项 = 本节是第几节（0 基）。
+        var workIndex = 0;
         for (var i = 0; i < index; i++)
         {
             if (items[i].TimeType == 0)
             {
-                ordinal++;
+                workIndex++;
             }
         }
 
-        var current = plan.Classes.FirstOrDefault(c => c.Index == ordinal);
-        var previous = plan.Classes.FirstOrDefault(c => c.Index == ordinal - 1);
+        var workTotal = items.Count(item => item.TimeType == 0);
+        var positions = LeaveAnnouncePolicy.ResolveClassPositions(
+            plan.Classes.Count, items.Count, workTotal, index, workIndex);
+
+        if (positions is not var (currentPos, previousPos))
+        {
+            return false;
+        }
+
+        var current = plan.Classes[currentPos];
+        var previous = plan.Classes[previousPos];
         if (current == null || previous == null)
         {
             return false;

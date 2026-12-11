@@ -704,7 +704,7 @@ var mergeStore = new RemoteSpeak.Services.LeaveStore(TmpFile("merge.json"));
 mergeStore.Load();
 Check("先放一条周三的", mergeStore.ReplaceRange(leaveMonday, leaveSunday,
     [new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = leaveMonday.AddDays(2) }]));
-Check("再追加周一的，周三那条还在", mergeStore.MergeRange(leaveMonday, leaveSunday,
+Check("再追加周一的，周三那条还在", mergeStore.MergeDates([leaveMonday, leaveSunday],
     [new RemoteSpeak.Models.LeaveRecord { Name = "李四", Date = leaveMonday }]));
 Check("追加后一共两条", mergeStore.ForRange(leaveMonday, leaveSunday).Count == 2,
     mergeStore.ForRange(leaveMonday, leaveSunday).Count.ToString());
@@ -712,6 +712,50 @@ Check("删掉一条", mergeStore.RemoveRecord("李四", leaveMonday));
 var afterRemove = mergeStore.ForRange(leaveMonday, leaveSunday);
 Check("删完只剩周三那条", afterRemove.Count == 1 && afterRemove[0].Name == "张三",
     string.Join(",", afterRemove.Select(r => r.Name)));
+
+// 11b. 按天写入：离散日期、条数上限只看本次、删不存在的记录
+var spreadStore = new RemoteSpeak.Services.LeaveStore(TmpFile("spread.json"));
+spreadStore.Load();
+var farDay = leaveMonday.AddDays(62);
+Check("隔月两天一起写不会被区间拒绝",
+    spreadStore.MergeDates([leaveMonday, farDay],
+        [
+            new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = leaveMonday },
+            new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = farDay }
+        ]));
+Check("隔月两天都写进去了", spreadStore.ForDate(leaveMonday).Count == 1 && spreadStore.ForDate(farDay).Count == 1);
+Check("不在本次日期里的记录被拒绝",
+    !spreadStore.MergeDates([leaveMonday],
+        [new RemoteSpeak.Models.LeaveRecord { Name = "李四", Date = leaveMonday.AddDays(1) }]));
+Check("删不存在的记录返回 false", !spreadStore.RemoveRecord("查无此人", leaveMonday));
+Check("删掉之后真的没了", spreadStore.RemoveRecord("张三", leaveMonday) && spreadStore.ForDate(leaveMonday).Count == 0);
+Check("同名同日再写是覆盖不是叠加",
+    spreadStore.MergeDates([farDay],
+        [
+            new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = farDay, Reason = "personal" },
+            new RemoteSpeak.Models.LeaveRecord { Name = "张三", Date = farDay, Reason = "sick" }
+        ])
+    && spreadStore.ForDate(farDay).Count == 1);
+
+// 11c. 31 天上限的边界
+Check("31 天正好放行", RemoteSpeak.Services.LeaveStore.Validate(leaveMonday, leaveMonday.AddDays(30), []) == null);
+Check("32 天被拒", RemoteSpeak.Services.LeaveStore.Validate(leaveMonday, leaveMonday.AddDays(31), []) != null);
+
+// 11d. 同科连堂的位置解析
+var byTimeLayout = RemoteSpeak.Services.LeaveAnnouncePolicy.ResolveClassPositions(
+    classCount: 10, timeLayoutCount: 10, workItemCount: 7, index: 4, workIndex: 3);
+Check("Classes 与时间点一一对齐时用时间点下标",
+    byTimeLayout is (4, 3), byTimeLayout?.ToString() ?? "null");
+var byWork = RemoteSpeak.Services.LeaveAnnouncePolicy.ResolveClassPositions(
+    classCount: 7, timeLayoutCount: 10, workItemCount: 7, index: 4, workIndex: 3);
+Check("Classes 只含上课项时用上课项下标",
+    byWork is (3, 2), byWork?.ToString() ?? "null");
+Check("对不上号就不猜",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.ResolveClassPositions(
+        classCount: 5, timeLayoutCount: 10, workItemCount: 7, index: 4, workIndex: 3) == null);
+Check("第一节没有上一节",
+    RemoteSpeak.Services.LeaveAnnouncePolicy.ResolveClassPositions(
+        classCount: 10, timeLayoutCount: 10, workItemCount: 7, index: 0, workIndex: 0) == null);
 
 // 12. 请求解析：查询串与请求体
 var leaveToday = new DateTime(2026, 11, 27, 9, 0, 0);
