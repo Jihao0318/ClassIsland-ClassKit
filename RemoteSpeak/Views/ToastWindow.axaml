@@ -23,7 +23,7 @@
             Padding="20,14,16,18">
         <Grid RowDefinitions="Auto,*,Auto">
             <!-- 标题栏：拖动区域 + 右上角关闭 -->
-            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto">
                 <TextBlock x:Name="TitleText"
                            Grid.Column="0"
                            Text="今日请假"

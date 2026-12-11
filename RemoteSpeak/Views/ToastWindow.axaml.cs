@@ -95,11 +95,14 @@ public partial class ToastWindow : Window
         CloseButton.Width = 28 * scale;
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
-        RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
+        RootBorder.Padding = new Thickness(20 * scale, 10 * scale, 16 * scale, 12 * scale);
+
+        // 标题和名单之间要留出和下面动作栏同一量级的呼吸感，之前写死 8 太挤。
+        TitleBar.Margin = new Thickness(0, 0, 0, 14 * scale);
 
         // 动作栏的留白也要乘比例，否则窗口放大后这条线会挤到名单底下。
-        ActionBar.Margin = new Thickness(0, 24 * scale, 0, 0);
-        ActionBar.Padding = new Thickness(0, 14 * scale, 0, 0);
+        ActionBar.Margin = new Thickness(0, 18 * scale, 0, 0);
+        ActionBar.Padding = new Thickness(0, 12 * scale, 0, 0);
 
         // 按钮比正文小一档、不加粗：有底色再加粗会抢戏。
         AckButton.FontSize = 13 * scale;
