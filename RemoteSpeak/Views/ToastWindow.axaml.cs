@@ -1,54 +1,30 @@
-using System.Runtime.InteropServices;
+using System.Timers;
 using Avalonia;
-using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
+using ClassIsland.Core;
 using Avalonia.Threading;
+using Avalonia.Animation;
 using RemoteSpeak.Models;
 using RemoteSpeak.Services;
 
 namespace RemoteSpeak.Views;
 
 /// <summary>
-/// 右下角提示窗：无边框、亚克力、置顶、不占任务栏。
-/// 请假那个（acknowledge）额外要两件事：除「我知道了」以外的区域点击穿透，
-/// 按钮在最初几秒不出现，逼着人先看名单。
-/// 计时全部跑在 UI 线程上（DispatcherTimer），不跨线程碰控件。
+/// 右下角的请假提示窗：亚克力无边框、置顶、不占任务栏，停留几秒自己收。
+/// 结构照 ConvenientText 的 UsbNotificationWindow：
+/// ExtendClientArea + NoChrome + TransparencyLevelHint=AcrylicBlur，
+/// 内容放在圆角 Border 里，标题栏自己画、自己接管拖动。
 /// </summary>
 public partial class ToastWindow : Window
 {
-    private const int GwlExStyle = -20;
-    private const int WsExTransparent = 0x20;
-    private const int WsExToolWindow = 0x80;
-    private const int WsExNoActivate = 0x08000000;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Point32
-    {
-        public int X;
-        public int Y;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out Point32 point);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
-    private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-    private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
-
-    private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
-    private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(50) };
-
-    private int _totalSeconds;
+    private readonly System.Timers.Timer _tick = new(1000);
+    private readonly int _totalSeconds;
     private int _leftSeconds;
-    private int _ackLeftSeconds;
     private bool _paused;
-    private bool _clickThrough;
-    private IntPtr _hwnd;
 
     public ToastWindow()
     {
@@ -79,24 +55,13 @@ public partial class ToastWindow : Window
     {
         InitializeComponent();
 
-        _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 3600);
-        _leftSeconds = _totalSeconds;
-
-        // 请假：没有叉，用右下角的「我知道了」，前几秒连按钮都不给。
-        // 远程喊话：保留右上角的叉，正常交互。
-        _clickThrough = acknowledge;
-        CloseButton.IsVisible = !acknowledge;
+        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成右下角的按钮。
         AckButton.IsVisible = acknowledge;
+        CloseButton.IsVisible = !acknowledge;
+        AckButton.Click += (_, _) => Close();
 
-        if (acknowledge)
-        {
-            var delay = Math.Clamp(look.ToastAckDelaySeconds, 0, 600);
-            AckButton.Click += (_, _) => Close();
-
-            // 按钮先出来，但前几秒是灰的、点不动，按秒倒计时。
-            _ackLeftSeconds = delay;
-            SetAckEnabled(delay <= 0);
-        }
+        _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 600);
+        _leftSeconds = _totalSeconds;
 
         TitleText.Text = string.IsNullOrWhiteSpace(title) ? "提示" : title;
         NamesText.Text = body;
@@ -106,9 +71,9 @@ public partial class ToastWindow : Window
     }
 
     /// <summary>
-    /// 白色亚克力：窗体的 AcrylicBlur 提供磨砂，圆角 Border 铺一层 Fluent 的
-    /// AcrylicBackgroundFillColorDefaultBrush（浅色主题下就是那层半透明白），
-    /// 再补 1px 描边和投影。颜色全部来自主题资源，不写死色值。
+    /// 尺寸按比例放大；配色两种来源：
+    ///   跟随岛上 —— 直接从主窗口那层 Border.line-background 读出当前底色、不透明度、圆角；
+    ///   白色亚克力 —— AcrylicBlur 上盖 91% 白。
     /// </summary>
     private void ApplyAppearance(LeaveSettings settings)
     {
@@ -123,29 +88,90 @@ public partial class ToastWindow : Window
         CloseButton.Width = 28 * scale;
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
-
-        // 窗口大小不变，只把这个按钮放大到看着舒服的尺寸。
-        AckButton.FontSize = 18;
-        AckButton.Padding = new Thickness(32, 13, 32, 13);
-        AckButton.CornerRadius = new CornerRadius(6);
-        AckButton.Margin = new Thickness(0, 16, 0, 0);
-
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
-        RootBorder.CornerRadius = new CornerRadius(12 * scale);
         RootBorder.BorderThickness = new Thickness(1);
-
-        TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur };
-        RequestedThemeVariant = ThemeVariant.Light;
-
-        RootBorder.Background = TryGetThemeBrush("AcrylicBackgroundFillColorDefaultBrush")
-                                ?? new SolidColorBrush(Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
-        RootBorder.BorderBrush = TryGetThemeBrush("CardStrokeColorDefaultBrush")
-                                 ?? new SolidColorBrush(Colors.Black, 0.08);
         RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
+
+        if (settings.ToastStyle == 0)
+        {
+            // 岛不是亚克力：窗口只做透明，底色是一层带不透明度的实色 + 1px 描边 + 投影。
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
+            RequestedThemeVariant = null;
+
+            var look = ReadIslandLook();
+            RootBorder.Background = look.Background;
+            RootBorder.CornerRadius = new CornerRadius(look.CornerRadius);
+            RootBorder.BorderBrush = TryGetThemeBrush("ControlElevationBorderBrush")
+                                     ?? new SolidColorBrush(Colors.Black, 0.1);
+        }
+        else
+        {
+            // 白色亚克力：真磨砂，底色再盖一层足够实的白，不然字发飘。
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur };
+            RequestedThemeVariant = ThemeVariant.Light;
+            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
+            RootBorder.CornerRadius = new CornerRadius(12 * scale);
+            RootBorder.BorderBrush = new SolidColorBrush(Colors.Black, 0.10);
+        }
+
+        if (!settings.ToastAcrylic)
+        {
+            // 低对比度壁纸下磨砂反而糊字，关掉就是普通不透明窗。
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
+            var opaque = TryGetThemeBrush("SolidBackgroundFillColorBaseBrush")
+                         ?? new SolidColorBrush(settings.ToastStyle == 0
+                             ? Color.Parse("#FF202020")
+                             : Color.Parse("#FFF3F3F3"));
+            Background = opaque;
+            RootBorder.Background = opaque;
+        }
+    }
+
+    /// <summary>读主窗口上那层岛的当前外观：底色、不透明度、圆角。</summary>
+    private (IBrush Background, double CornerRadius) ReadIslandLook()
+    {
+        var fallbackBrush = TryGetThemeBrush("SolidBackgroundFillColorSecondaryBrush")
+                            ?? new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x20, 0x20));
+
+        var main = AppBase.Current?.MainWindow;
+        if (main is null)
+        {
+            return (fallbackBrush, 12);
+        }
+
+        // 视觉树里找岛那层背景（ClassIsland 的 Border.line-background）
+        var island = main.GetVisualDescendants()
+            .OfType<Border>()
+            .FirstOrDefault(border => border.Classes.Contains("line-background"));
+
+        if (island == null)
+        {
+            return (fallbackBrush, 12);
+        }
+
+        var radius = island.CornerRadius.TopLeft;
+        return (WithOpacity(island.Background ?? fallbackBrush, island.Opacity), radius > 0 ? radius : 12);
+    }
+
+    /// <summary>
+    /// 岛是把 Opacity 设在整层 Border 上的；我们的 Border 里还有文字，
+    /// 所以把不透明度乘进底色本身，别让字一起变淡。
+    /// </summary>
+    private static IBrush WithOpacity(IBrush brush, double opacity)
+    {
+        if (brush is ISolidColorBrush solid)
+        {
+            var color = solid.Color;
+            var alpha = (byte)Math.Clamp(color.A * Math.Clamp(opacity, 0, 1), 0, 255);
+            return new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B), solid.Opacity);
+        }
+
+        return brush;
     }
 
     private void WireUp()
     {
+        // 进场：淡入，稍微上浮一点
         this.Transitions = new Transitions
         {
             new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) },
@@ -161,104 +187,19 @@ public partial class ToastWindow : Window
 
         CloseButton.Click += (_, _) => Close();
 
-        // 只有不穿透的窗口才收得到鼠标事件；穿透的那种靠轮询判断。
-        if (!_clickThrough)
-        {
-            RootBorder.PointerEntered += (_, _) => _paused = true;
-            RootBorder.PointerExited += (_, _) => _paused = false;
-        }
+        // 鼠标悬停时暂停倒计时，刚要看就收掉很烦
+        RootBorder.PointerEntered += (_, _) => _paused = true;
+        RootBorder.PointerExited += (_, _) => _paused = false;
 
         Opened += (_, _) =>
         {
             PlaceBottomRight();
             Opacity = 1;
-
-            _tick.Tick += OnTick;
+            _tick.Elapsed += OnTick;
             _tick.Start();
-
-            if (_clickThrough)
-            {
-                _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-                _poll.Tick += OnPoll;
-                _poll.Start();
-            }
         };
 
         SizeChanged += (_, _) => PlaceBottomRight();
-    }
-
-    /// <summary>
-    /// 穿透状态下窗口收不到鼠标事件，所以自己看光标：
-    /// 压到「我知道了」上就临时取消穿透，让那一下点得中；其余位置一直穿透。
-    /// 每次都重新写一遍样式：Avalonia 显示窗口时会重设扩展样式，缓存状态会失真。
-    /// </summary>
-    private void OnPoll(object? sender, EventArgs e)
-    {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        try
-        {
-            if (_hwnd == IntPtr.Zero)
-            {
-                _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-            }
-
-            // 倒计时期间按钮点不动，就别为它取消穿透，让点击落到下面的窗口去。
-            var overButton = AckButton.IsVisible && AckButton.IsEnabled && IsUnderCursor(AckButton);
-            SetClickThrough(!overButton);
-        }
-        catch (Exception)
-        {
-            // 轮询出问题就当没穿透，别把窗口卡死。
-        }
-    }
-
-    private void SetClickThrough(bool enabled)
-    {
-        if (_hwnd == IntPtr.Zero)
-        {
-            return;
-        }
-
-        try
-        {
-            var style = GetWindowLongPtr(_hwnd, GwlExStyle).ToInt64();
-            var target = enabled
-                ? style | WsExTransparent | WsExToolWindow | WsExNoActivate
-                : style & ~WsExTransparent;
-
-            if (target != style)
-            {
-                SetWindowLongPtr(_hwnd, GwlExStyle, new IntPtr(target));
-            }
-        }
-        catch (Exception)
-        {
-            // 拿不到句柄或系统不让改：窗口退化成普通窗口，不影响显示。
-        }
-    }
-
-    private static bool IsUnderCursor(Control control)
-    {
-        if (!control.IsVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0)
-        {
-            return false;
-        }
-
-        if (!GetCursorPos(out var cursor))
-        {
-            return false;
-        }
-
-        var topLeft = control.PointToScreen(new Point(0, 0));
-        var bottomRight = control.PointToScreen(new Point(control.Bounds.Width, control.Bounds.Height));
-
-        // 留 2px 余量，贴着边点也算在里面。
-        return cursor.X >= topLeft.X - 2 && cursor.X <= bottomRight.X + 2
-            && cursor.Y >= topLeft.Y - 2 && cursor.Y <= bottomRight.Y + 2;
     }
 
     /// <summary>贴右下角：按屏幕工作区和 DPI 缩放算像素位置。</summary>
@@ -281,21 +222,8 @@ public partial class ToastWindow : Window
             Math.Max(area.Y, area.Y + area.Height - height - margin));
     }
 
-    /// <summary>倒计时没走完之前，按钮是灰的、点不动。</summary>
-    private void SetAckEnabled(bool enabled)
+    private void OnTick(object? sender, ElapsedEventArgs e)
     {
-        AckButton.IsEnabled = enabled;
-        AckButton.Content = enabled ? "我知道了" : $"我知道了（{_ackLeftSeconds}）";
-    }
-
-    private void OnTick(object? sender, EventArgs e)
-    {
-        if (_ackLeftSeconds > 0)
-        {
-            _ackLeftSeconds--;
-            SetAckEnabled(_ackLeftSeconds <= 0);
-        }
-
         if (_paused)
         {
             return;
@@ -308,7 +236,13 @@ public partial class ToastWindow : Window
         }
 
         _tick.Stop();
-        Close();
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible)
+            {
+                Close();
+            }
+        });
     }
 
     private IBrush? TryGetThemeBrush(string key) =>
@@ -317,11 +251,8 @@ public partial class ToastWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _tick.Stop();
-        _tick.Tick -= OnTick;
-
-        _poll.Stop();
-        _poll.Tick -= OnPoll;
-
+        _tick.Elapsed -= OnTick;
+        _tick.Dispose();
         base.OnClosed(e);
     }
 }

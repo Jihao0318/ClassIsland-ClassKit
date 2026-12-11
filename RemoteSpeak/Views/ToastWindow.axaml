@@ -8,7 +8,6 @@
     MaxHeight="360"
     CanResize="False"
     ShowInTaskbar="False"
-    ShowActivated="False"
     Topmost="True"
     WindowStartupLocation="Manual"
     ExtendClientAreaToDecorationsHint="True"
@@ -30,8 +29,7 @@
                            Text="今日请假"
                            FontSize="15"
                            FontWeight="SemiBold"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                           VerticalAlignment="Center" />
                 <Button x:Name="CloseButton"
                         Grid.Column="1"
                         Content="✕"
@@ -58,17 +56,23 @@
                 <TextBlock x:Name="NamesText"
                            FontSize="14"
                            LineHeight="22"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                           TextWrapping="Wrap" />
             </ScrollViewer>
 
-            <!-- “我知道了” -->
+            <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
             <Button x:Name="AckButton"
                     Grid.Row="2"
-                    Classes="accent"
                     Content="我知道了"
                     IsVisible="False"
-                    HorizontalAlignment="Right" />
+                    HorizontalAlignment="Right"
+                    Margin="0,14,0,0"
+                    Padding="18,8"
+                    CornerRadius="6"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    BorderThickness="0"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
         </Grid>
     </Border>
 

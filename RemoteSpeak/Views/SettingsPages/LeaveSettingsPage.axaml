@@ -261,7 +261,7 @@
 
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE8BD;}"
                                  Header="请假提示窗"
-                                 Description="上课时在右下角弹一个窗口，和中间的提醒并存。除按钮外都能点穿；远程喊话共用这里的外观设置。">
+                                 Description="上课时在右下角弹一个窗口，和中间的提醒并存。远程喊话共用这里的外观设置。">
                 <fa:SettingsExpander.Footer>
                     <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastEnabled, Mode=TwoWay}"
                                   OnContent="弹出" OffContent="不弹" />
@@ -270,7 +270,7 @@
                 <fa:SettingsExpanderItem Content="窗口停留时间"
                                          Description="秒。到点自动消失；点「我知道了」可以提前关掉。">
                     <fa:SettingsExpanderItem.Footer>
-                        <fa:NumberBox Width="140" Minimum="3" Maximum="3600" SmallChange="5"
+                        <fa:NumberBox Width="140" Minimum="3" Maximum="600" SmallChange="5"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.ToastSeconds, Mode=TwoWay}" />
                     </fa:SettingsExpanderItem.Footer>
@@ -279,6 +279,13 @@
                 <fa:SettingsExpanderItem Content="标题">
                     <fa:SettingsExpanderItem.Footer>
                         <TextBox Width="200" Text="{Binding Settings.Leave.ToastTitle, Mode=TwoWay}" Watermark="今日请假" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="亚克力" Description="低对比度壁纸下磨砂反而糊字，关掉就是普通不透明窗。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ToggleSwitch IsChecked="{Binding Settings.Leave.ToastAcrylic, Mode=TwoWay}"
+                                      OnContent="亚克力" OffContent="不透明" />
                     </fa:SettingsExpanderItem.Footer>
                 </fa:SettingsExpanderItem>
 
@@ -302,12 +309,12 @@
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-                <fa:SettingsExpanderItem Content="按钮倒计时"
-                                         Description="秒。按钮一出来就是灰的、点不动，按秒倒计时，走完才变成能点的「我知道了」；0 就是立刻能点。">
+                <fa:SettingsExpanderItem Content="样式" Description="「跟随岛上」读的是主界面当前底色、不透明度和圆角。">
                     <fa:SettingsExpanderItem.Footer>
-                        <fa:NumberBox Width="140" Minimum="0" Maximum="600" SmallChange="1"
-                                      SpinButtonPlacementMode="Inline"
-                                      Value="{Binding Settings.Leave.ToastAckDelaySeconds, Mode=TwoWay}" />
+                        <ComboBox Width="200" SelectedIndex="{Binding Settings.Leave.ToastStyle, Mode=TwoWay}">
+                            <ComboBoxItem Content="跟随岛上样式" />
+                            <ComboBoxItem Content="白色亚克力" />
+                        </ComboBox>
                     </fa:SettingsExpanderItem.Footer>
                 </fa:SettingsExpanderItem>
             </fa:SettingsExpander>
