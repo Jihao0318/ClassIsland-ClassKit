@@ -42,7 +42,9 @@ class LeaveViewModel(
     fun refresh() {
         val baseUrl = repo.broadcastUrl
         val token = repo.broadcastToken
-        _uiState.update { it.copy(baseUrl = baseUrl, token = token) }
+        _uiState.update {
+            it.copy(baseUrl = baseUrl, token = token, today = java.time.LocalDate.now())
+        }
         if (baseUrl.isBlank()) return
         checkPermission()
         load()
@@ -55,8 +57,14 @@ class LeaveViewModel(
             val outcome = withContext(Dispatchers.IO) {
                 BroadcastApi.permissions(state.baseUrl, state.token)
             }
-            if (outcome is BroadcastOutcome.Success) {
-                _uiState.update { it.copy(hasPermission = outcome.value.leave) }
+            when (outcome) {
+                is BroadcastOutcome.Success ->
+                    _uiState.update { it.copy(hasPermission = outcome.value.leave) }
+                is BroadcastOutcome.Failed ->
+                    // 401/403 是明确没权限；网络问题就别把表单藏起来。
+                    if (outcome.failure == com.remotebroadcast.data.remote.BroadcastFailure.UNAUTHORIZED) {
+                        _uiState.update { it.copy(hasPermission = false) }
+                    }
             }
         }
     }
@@ -64,7 +72,8 @@ class LeaveViewModel(
     fun load() {
         val state = _uiState.value
         if (state.baseUrl.isBlank()) return
-        if (loadJob?.isActive == true) return
+        // 切周会立刻再调一次：把上一次掐掉，别让它用旧数据配新标题。
+        loadJob?.cancel()
 
         val week = weekDates(state.weekOffset, state.today)
         // 今天以前的记录不再有意义，本周就只从今天开始取。

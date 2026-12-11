@@ -468,6 +468,8 @@ private fun WeekdayPicker(selected: Set<Int>, onToggle: (Int) -> Unit) {
                 selected = selected.contains(index),
                 onClick = { onToggle(index) },
                 modifier = Modifier.weight(1f),
+                // 七个块挤一行，横向内边距必须收窄，否则「周一」的「一」会被裁掉。
+                horizontalPadding = 2.dp,
             )
         }
     }
@@ -496,6 +498,7 @@ private fun Segment(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 10.dp,
 ) {
     Box(
         modifier = modifier
@@ -508,7 +511,7 @@ private fun Segment(
                 shape = RoundedCornerShape(10.dp),
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 9.dp, horizontal = 10.dp),
+            .padding(vertical = 9.dp, horizontal = horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(

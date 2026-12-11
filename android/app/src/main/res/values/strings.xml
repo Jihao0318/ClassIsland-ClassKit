@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">远程喊话</string>
+    <string name="app_name" translatable="false">Class Manager</string>
     <string name="home_device_model">Device model</string>
     <string name="home_android_version">Android version</string>
     <string name="about_source_link">View source on %1$s</string>
@@ -214,4 +214,9 @@
     <string name="leave_day_sat">Sat</string>
     <string name="leave_day_sun">Sun</string>
     <string name="broadcast_fail_not_found">Record not found</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_downloading_unknown">Downloading…</string>
+    <string name="update_tap_to_install">Downloaded. Tap to install.</string>
+    <string name="update_permission_needed">Allow this app to install packages, then come back.</string>
+    <string name="update_failed">Download failed: %1$s</string>
 </resources>

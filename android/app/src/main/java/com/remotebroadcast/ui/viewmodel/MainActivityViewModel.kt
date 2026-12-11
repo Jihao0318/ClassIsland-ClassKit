@@ -46,7 +46,7 @@ class MainActivityViewModel(
         settingRepo.broadcastUrl = url
         settingRepo.broadcastToken = token
         settingRepo.broadcastSetupDone = true
-        mainPageState.updateSelectedPage(1)
+        mainPageState.updateSelectedPage(MainPagerConfig.PAGE_BROADCAST)
     }
 
     fun skipOnboarding() {
@@ -102,8 +102,8 @@ private class MainPageState(
 
 object MainPagerConfig {
     const val PAGE_HOME = 0
-    const val PAGE_BROADCAST = 1
-    const val PAGE_LEAVE = 2
+    const val PAGE_LEAVE = 1
+    const val PAGE_BROADCAST = 2
     const val PAGE_SETTINGS = 3
     const val PAGE_COUNT = 4
     const val LAST_PAGE_INDEX = PAGE_COUNT - 1

@@ -154,29 +154,49 @@ private fun UpdateCard(state: HomeUiState, actions: HomeActions) {
     val title = stringResource(R.string.update_changelog)
     val updateText = stringResource(R.string.update)
 
-    // 按设置里选的渠道直接打开，不再测速。
-    val dialog = rememberConfirmDialog(onConfirm = {
-        actions.onOpenUrl(downloadChannels(newVersion.downloadUrl).first().url)
-    })
+    val dialog = rememberConfirmDialog(onConfirm = { actions.onDownloadUpdate() })
+
+    val update = state.updateState
+    val message = when (update) {
+        is UpdateState.Downloading ->
+            if (update.percent >= 0) {
+                stringResource(R.string.update_downloading, update.percent)
+            } else {
+                stringResource(R.string.update_downloading_unknown)
+            }
+        is UpdateState.Ready -> stringResource(R.string.update_tap_to_install)
+        is UpdateState.NeedsPermission -> stringResource(R.string.update_permission_needed)
+        is UpdateState.Failed -> stringResource(R.string.update_failed, update.message)
+        else -> stringResource(R.string.new_version_available, newVersion.versionCode)
+    }
+
+    val level = if (update is UpdateState.Failed) WarningLevel.Error else WarningLevel.Notice
+    val shown = state.hasUpdate || update !is UpdateState.Idle
 
     AnimatedVisibility(
-        visible = state.hasUpdate,
+        visible = shown,
         enter = fadeIn() + expandVertically(),
         exit = shrinkVertically() + fadeOut(),
     ) {
         WarningCard(
-            message = stringResource(R.string.new_version_available, newVersion.versionCode),
-            level = WarningLevel.Notice,
+            message = message,
+            level = level,
             onClick = {
-                if (newVersion.changelog.isEmpty()) {
-                    actions.onOpenUrl(newVersion.downloadUrl)
-                } else {
-                    dialog.showConfirm(
-                        title = title,
-                        content = newVersion.changelog,
-                        markdown = true,
-                        confirm = updateText,
-                    )
+                when (update) {
+                    is UpdateState.Downloading -> Unit
+                    is UpdateState.Ready -> actions.onInstallUpdate()
+                    is UpdateState.NeedsPermission -> actions.onOpenInstallPermission()
+                    is UpdateState.Failed -> actions.onDownloadUpdate()
+                    is UpdateState.Idle -> if (newVersion.changelog.isEmpty()) {
+                        actions.onDownloadUpdate()
+                    } else {
+                        dialog.showConfirm(
+                            title = title,
+                            content = newVersion.changelog,
+                            markdown = true,
+                            confirm = updateText,
+                        )
+                    }
                 }
             },
         )

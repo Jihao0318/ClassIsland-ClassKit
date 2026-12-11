@@ -176,7 +176,11 @@ class HomeUpdateCardTest {
                     TemplateTheme(
                         appSettings = AppSettings(colorMode, 0, PaletteStyle.TonalSpot, ColorSpec.SpecVersion.Default),
                     ) {
-                        val actions = HomeActions({}, { openedUrls.add(it) })
+                        val actions = HomeActions(
+        onServerStatusRefresh = {},
+        onGoBroadcast = {},
+        onOpenUrl = { openedUrls.add(it) },
+    )
                         HomePagerMiuix(state.value, ServerStatusUiState(), actions, 0.dp)
                     }
                 }

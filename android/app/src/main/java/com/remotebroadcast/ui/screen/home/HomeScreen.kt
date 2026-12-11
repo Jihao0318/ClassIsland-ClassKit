@@ -43,6 +43,8 @@ fun HomePager(
     }
     LifecycleResumeEffect(Unit) {
         if (initialResumeHandled.value && latestIsCurrentPage) {
+            // 从「安装未知应用」设置页回来时，先把授权后的安装补上，再刷新。
+            viewModel.resumeAfterPermission()
             viewModel.refresh()
             statusViewModel.refreshQuietly()
         }
@@ -63,9 +65,12 @@ fun HomePager(
         },
         onGoBroadcast = {
             mainPagerState.requestBroadcastFocus()
-            mainPagerState.animateToPage(1)
+            mainPagerState.animateToPage(MainPagerConfig.PAGE_BROADCAST)
         },
         onOpenUrl = uriHandler::openUri,
+        onDownloadUpdate = viewModel::downloadUpdate,
+        onInstallUpdate = viewModel::installUpdate,
+        onOpenInstallPermission = viewModel::openInstallPermission,
     )
 
     HomePagerMiuix(

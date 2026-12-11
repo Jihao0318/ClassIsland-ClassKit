@@ -213,4 +213,9 @@
     <string name="leave_day_sat">周六</string>
     <string name="leave_day_sun">周日</string>
     <string name="broadcast_fail_not_found">这条记录不存在</string>
+    <string name="update_downloading">正在下载 %1$d%%</string>
+    <string name="update_downloading_unknown">正在下载…</string>
+    <string name="update_tap_to_install">已下载，点这里安装。</string>
+    <string name="update_permission_needed">请允许本应用安装应用，然后返回。</string>
+    <string name="update_failed">下载失败：%1$s</string>
 </resources>

@@ -24,13 +24,82 @@ fun downloadChannels(url: String): List<DownloadChannel> {
     }
 }
 
+/** 下载 APK 到 cache 目录；onProgress 给 0-100，拿不到长度时退回 -1。 */
+fun downloadApk(url: String, onProgress: (Int) -> Unit): java.io.File {
+    val client = templateApp.okhttpClient.newBuilder().cache(null).build()
+    val request = Request.Builder().url(url).header("Cache-Control", "no-store").build()
+    val target = java.io.File(templateApp.cacheDir, "update.apk")
+    if (target.exists()) target.delete()
+
+    client.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) {
+            error("HTTP " + response.code)
+        }
+        val body = response.body
+        val total = body.contentLength()
+        body.byteStream().use { input ->
+            target.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var written = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    output.write(buffer, 0, read)
+                    written += read
+                    if (total > 0) {
+                        onProgress(((written * 100) / total).toInt().coerceIn(0, 100))
+                    } else {
+                        onProgress(-1)
+                    }
+                }
+            }
+        }
+    }
+    if (total > 0 && target.length() != total) {
+        target.delete()
+        error("文件不完整")
+    }
+    return target
+}
+
+/** 系统里允许这个应用安装未知来源了没有。 */
+fun canInstallPackages(): Boolean =
+    templateApp.packageManager.canRequestPackageInstalls()
+
+/** 跳系统的「安装未知应用」开关，回来再看一次。 */
+fun openInstallPermissionSettings() {
+    val intent = android.content.Intent(
+        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+        android.net.Uri.parse("package:" + templateApp.packageName),
+    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { templateApp.startActivity(intent) }
+}
+
+/** 用 FileProvider 把 APK 交给系统安装器；直接 file:// 在 7.0 之后会被拦。 */
+fun installApk(file: java.io.File) {
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        templateApp,
+        templateApp.packageName + ".fileprovider",
+        file,
+    )
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/vnd.android.package-archive")
+        addFlags(
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_ACTIVITY_NEW_TASK,
+        )
+    }
+    templateApp.startActivity(intent)
+}
+
 fun checkNewVersion(): LatestVersionInfo {
     if (!isNetworkAvailable(templateApp)) return LatestVersionInfo()
     val url = "https://api.github.com/repos/Jihao0318/ClassIsland-ClassKit/releases/latest"
     // default null value if failed
     val defaultValue = LatestVersionInfo()
     runCatching {
-        templateApp.okhttpClient.newCall(Request.Builder().url(url).build()).execute()
+        templateApp.okhttpClient.newBuilder().cache(null).build()
+            .newCall(Request.Builder().url(url).header("Cache-Control", "no-store").build()).execute()
             .use { response ->
                 if (!response.isSuccessful) {
                     return defaultValue
@@ -47,7 +116,7 @@ fun checkNewVersion(): LatestVersionInfo {
                         continue
                     }
 
-                    val regex = Regex("v(.+?)_(\\d+)-")
+                    val regex = Regex("v(.+?)_(\\d+)")
                     val matchResult = regex.find(name) ?: continue
                     val versionCode = matchResult.groupValues[2].toInt()
                     val downloadUrl = asset.getString("browser_download_url")

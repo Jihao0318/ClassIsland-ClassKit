@@ -216,6 +216,19 @@ object BroadcastApi {
     fun removeLeaveBody(name: String, date: String): String =
         "{\"name\":${jsonString(name)},\"date\":${jsonString(date)}}"
 
+    /**
+     * 请假接口没有摄像头这回事：服务端 503 是「插件正在启动/停止」，
+     * 通用映射会把它说成「取景未开启」，这里降级成普通服务错误。
+     */
+    private fun <T> BroadcastOutcome<T>.asLeaveOutcome(): BroadcastOutcome<T> = when (this) {
+        is BroadcastOutcome.Failed -> if (failure == BroadcastFailure.CAMERA_UNAVAILABLE) {
+            BroadcastOutcome.Failed(BroadcastFailure.SERVER_ERROR, httpCode, serverMessage)
+        } else {
+            this
+        }
+        is BroadcastOutcome.Success -> this
+    }
+
     fun getLeave(
         baseUrl: String,
         token: String,
@@ -237,7 +250,7 @@ object BroadcastApi {
                     )
                 }
             }
-        }
+        }.asLeaveOutcome()
 
     fun addLeave(
         baseUrl: String,
@@ -249,10 +262,11 @@ object BroadcastApi {
     ): BroadcastOutcome<Int> =
         send(ENDPOINT_LEAVE, baseUrl, token, addLeaveBody(names, dates, period, reason)) { body ->
             org.json.JSONObject(body).optInt("count", 0)
-        }
+        }.asLeaveOutcome()
 
     fun removeLeave(baseUrl: String, token: String, name: String, date: String): BroadcastOutcome<Unit> =
         send(ENDPOINT_LEAVE, baseUrl, token, removeLeaveBody(name, date), delete = true) { }
+            .asLeaveOutcome()
 
     /** POST / DELETE 共用：拼地址、带 Token、把 2xx 的正文交给 read。 */
     private inline fun <T> send(
