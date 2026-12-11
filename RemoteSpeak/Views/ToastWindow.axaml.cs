@@ -93,6 +93,15 @@ public partial class ToastWindow : Window
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
+
+        // 按钮尺寸照 WinUI 3 的标准按钮：高 32、左右内边距 11、圆角 4、字号跟正文同级，
+        // 再整体乘显示比例，这样它和窗口、和名单是一个尺度。
+        AckButton.FontSize = 14 * scale;
+        AckButton.Padding = new Thickness(11 * scale, 5 * scale, 11 * scale, 5 * scale);
+        AckButton.MinHeight = 32 * scale;
+        AckButton.MinWidth = 106 * scale;   // 容得下「我知道了（10）」，倒计时时不会左右跳
+        AckButton.CornerRadius = new CornerRadius(4 * scale);
+        AckButton.Margin = new Thickness(0, 14 * scale, 0, 0);
         RootBorder.BorderThickness = new Thickness(1);
         RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
 
