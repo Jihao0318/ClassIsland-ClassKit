@@ -70,9 +70,9 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _maxDurationSeconds = 120;
 
-    /// <summary>提示窗弹出后多少秒才出现「我知道了」，这段时间强制看。</summary>
+    /// <summary>「我知道了」出现后先灰几秒才能点，这段时间强制看。</summary>
     [ObservableProperty]
-    private int _toastAckDelaySeconds = 15;
+    private int _toastAckDelaySeconds = 10;
 
     /// <summary>按字数估算正文该停留多久，跟远程喊话那套算法一致，但参数是自己的。</summary>
     public TimeSpan EstimateOverlayDuration(string text, int times = 1)

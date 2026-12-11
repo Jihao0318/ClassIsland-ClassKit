@@ -302,8 +302,8 @@
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-                <fa:SettingsExpanderItem Content="按钮出现延迟"
-                                         Description="秒。这段时间不显示「我知道了」，逼着先看名单；0 就是立刻出现。停留时间会自动延长到「延迟 + 15 秒」，保证按钮一定看得到。">
+                <fa:SettingsExpanderItem Content="按钮倒计时"
+                                         Description="秒。按钮一出来就是灰的、点不动，按秒倒计时，走完才变成能点的「我知道了」；0 就是立刻能点。">
                     <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="0" Maximum="600" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"

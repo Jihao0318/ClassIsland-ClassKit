@@ -68,10 +68,7 @@
                     Classes="accent"
                     Content="我知道了"
                     IsVisible="False"
-                    HorizontalAlignment="Right"
-                    Margin="0,16,0,0"
-                    Padding="20,8"
-                    FontSize="13" />
+                    HorizontalAlignment="Right" />
         </Grid>
     </Border>
 

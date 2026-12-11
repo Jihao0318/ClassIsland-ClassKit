@@ -43,10 +43,9 @@ public partial class ToastWindow : Window
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
-    private DispatcherTimer? _ackTimer;
-
     private int _totalSeconds;
     private int _leftSeconds;
+    private int _ackLeftSeconds;
     private bool _paused;
     private bool _clickThrough;
     private IntPtr _hwnd;
@@ -87,36 +86,16 @@ public partial class ToastWindow : Window
         // 远程喊话：保留右上角的叉，正常交互。
         _clickThrough = acknowledge;
         CloseButton.IsVisible = !acknowledge;
-        AckButton.IsVisible = false;
+        AckButton.IsVisible = acknowledge;
 
         if (acknowledge)
         {
             var delay = Math.Clamp(look.ToastAckDelaySeconds, 0, 600);
             AckButton.Click += (_, _) => Close();
 
-            // 按钮出现得比自动关闭还晚的话，等于永远看不到它：把停留时间兜住。
-            _totalSeconds = Math.Max(_totalSeconds, delay + 15);
-            _leftSeconds = _totalSeconds;
-
-            if (delay <= 0)
-            {
-                // 0 秒就是立刻出现；DispatcherTimer 的间隔不能是 0。
-                AckButton.IsVisible = true;
-            }
-            else
-            {
-                _ackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(delay) };
-                _ackTimer.Tick += (_, _) =>
-                {
-                    _ackTimer!.Stop();
-                    AckButton.IsVisible = true;
-                };
-            }
-        }
-        else
-        {
-            // 喊话那个照旧：叉一直可用。
-            AckButton.IsVisible = false;
+            // 按钮先出来，但前几秒是灰的、点不动，按秒倒计时。
+            _ackLeftSeconds = delay;
+            SetAckEnabled(delay <= 0);
         }
 
         TitleText.Text = string.IsNullOrWhiteSpace(title) ? "提示" : title;
@@ -136,7 +115,7 @@ public partial class ToastWindow : Window
         var scale = Math.Clamp(settings.ToastScale, 60, 250) / 100.0;
 
         Width = 380 * scale;
-        MaxHeight = 360 * scale;
+        MaxHeight = 400 * scale;
 
         TitleText.FontSize = 15 * scale;
         NamesText.FontSize = 14 * scale;
@@ -145,10 +124,13 @@ public partial class ToastWindow : Window
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
 
-        // 「我知道了」按比例放大，别在放大后的窗口里显得抠抠搜搜。
-        AckButton.FontSize = 14 * scale;
-        AckButton.Padding = new Thickness(28 * scale, 10 * scale, 28 * scale, 10 * scale);
-        AckButton.Margin = new Thickness(0, 16 * scale, 0, 0);
+        // 「我知道了」按 1.0 版的比例整体放大：字号、内边距、圆角一起走，别只放大盒子。
+        AckButton.FontSize = 13 * scale;
+        AckButton.Padding = new Thickness(20 * scale, 8 * scale, 20 * scale, 8 * scale);
+        AckButton.CornerRadius = new CornerRadius(6 * scale);
+        // 固定宽度：倒计时每秒换一次字数，不定宽的话按钮左右会一直抖。
+        AckButton.Width = 150 * scale;
+        AckButton.Margin = new Thickness(0, 12 * scale, 0, 0);
 
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 18 * scale, 18 * scale);
         RootBorder.CornerRadius = new CornerRadius(12 * scale);
@@ -196,11 +178,6 @@ public partial class ToastWindow : Window
             _tick.Tick += OnTick;
             _tick.Start();
 
-            if (_ackTimer is not null)
-            {
-                _ackTimer.Start();
-            }
-
             if (_clickThrough)
             {
                 _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
@@ -231,7 +208,8 @@ public partial class ToastWindow : Window
                 _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
             }
 
-            var overButton = AckButton.IsVisible && IsUnderCursor(AckButton);
+            // 倒计时期间按钮点不动，就别为它取消穿透，让点击落到下面的窗口去。
+            var overButton = AckButton.IsVisible && AckButton.IsEnabled && IsUnderCursor(AckButton);
             SetClickThrough(!overButton);
         }
         catch (Exception)
@@ -305,8 +283,21 @@ public partial class ToastWindow : Window
             Math.Max(area.Y, area.Y + area.Height - height - margin));
     }
 
+    /// <summary>倒计时没走完之前，按钮是灰的、点不动。</summary>
+    private void SetAckEnabled(bool enabled)
+    {
+        AckButton.IsEnabled = enabled;
+        AckButton.Content = enabled ? "我知道了" : $"我知道了（{_ackLeftSeconds}）";
+    }
+
     private void OnTick(object? sender, EventArgs e)
     {
+        if (_ackLeftSeconds > 0)
+        {
+            _ackLeftSeconds--;
+            SetAckEnabled(_ackLeftSeconds <= 0);
+        }
+
         if (_paused)
         {
             return;
@@ -332,12 +323,6 @@ public partial class ToastWindow : Window
 
         _poll.Stop();
         _poll.Tick -= OnPoll;
-
-        if (_ackTimer is not null)
-        {
-            _ackTimer.Stop();
-            _ackTimer = null;
-        }
 
         base.OnClosed(e);
     }
