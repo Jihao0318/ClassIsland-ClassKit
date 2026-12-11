@@ -81,7 +81,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
         // 步骤徽章用实心强调色底：浅底 + AccentTextFillColorPrimaryBrush（那是「强调色底上的字」）
         // 在浅色主题下等于白字贴白底，等于没画。
-        var tint = AccentBrush(1);
+        var tint = AccentBrush(0.12);
         Step1Badge.Background = tint;
         Step2Badge.Background = tint;
         Step3Badge.Background = tint;
@@ -119,8 +119,9 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private void WeekToggle_OnClick(object? sender, RoutedEventArgs e)
     {
-        // 两个按钮始终有一个被选中：点已选中的那个不会变成「都不选」。
-        _formWeekOffset = NextWeekToggle.IsChecked == true ? 1 : 0;
+        // 按「点的是哪一个」判断。之前读 NextWeekToggle.IsChecked，点「本周」时
+        // 下一周那个还没被取消勾选，于是又被算回 1，切不回本周。
+        _formWeekOffset = ReferenceEquals(sender, NextWeekToggle) ? 1 : 0;
         RefreshWeekSegment();
         BuildWeekdayCards();
     }
@@ -181,16 +182,15 @@ public partial class LeaveSettingsPage : SettingsPageBase
                 });
             }
 
-            var card = new ToggleButton
+            var card = new Button
             {
                 Content = content,
-                IsChecked = _selectedDays.Contains(i),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 Padding = new Thickness(4, 8),
-                CornerRadius = new CornerRadius(6),
                 Tag = i,
             };
+            StyleCard(card, _selectedDays.Contains(i));
             card.Click += OnWeekdayClick;
 
             Grid.SetColumn(card, i);
@@ -231,20 +231,17 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private void OnWeekdayClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not ToggleButton { Tag: int index } button)
+        if (sender is not Button { Tag: int index } button)
         {
             return;
         }
 
-        if (button.IsChecked == true)
+        if (!_selectedDays.Remove(index))
         {
             _selectedDays.Add(index);
         }
-        else
-        {
-            _selectedDays.Remove(index);
-        }
 
+        StyleCard(button, _selectedDays.Contains(index));
         UpdateDatePreview();
     }
 
@@ -270,6 +267,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
         {
             var option = PeriodOptions[i];
             var card = BuildChoiceToggle(option.Title, option.Description, _selectedPeriod == option.Period);
+            StyleCard(card, _selectedPeriod == option.Period);
             card.Tag = option.Period;
             card.Click += OnPeriodClick;
 
@@ -280,15 +278,15 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private void OnPeriodClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not ToggleButton { Tag: LeavePeriod period } clicked)
+        if (sender is not Button { Tag: LeavePeriod period } clicked)
         {
             return;
         }
 
         _selectedPeriod = period;
-        foreach (var child in PeriodGrid.Children.OfType<ToggleButton>())
+        foreach (var child in PeriodGrid.Children.OfType<Button>())
         {
-            child.IsChecked = ReferenceEquals(child, clicked);
+            StyleCard(child, ReferenceEquals(child, clicked));
         }
     }
 
@@ -299,6 +297,7 @@ public partial class LeaveSettingsPage : SettingsPageBase
         {
             var option = ReasonOptions[i];
             var card = BuildChoiceToggle(option.Title, option.Description, _selectedReason == option.Reason);
+            StyleCard(card, _selectedReason == option.Reason);
             card.Tag = option.Reason;
             card.Click += OnReasonClick;
 
@@ -309,20 +308,32 @@ public partial class LeaveSettingsPage : SettingsPageBase
 
     private void OnReasonClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not ToggleButton { Tag: string reason } clicked)
+        if (sender is not Button { Tag: string reason } clicked)
         {
             return;
         }
 
         _selectedReason = reason;
-        foreach (var child in ReasonGrid.Children.OfType<ToggleButton>())
+        foreach (var child in ReasonGrid.Children.OfType<Button>())
         {
-            child.IsChecked = ReferenceEquals(child, clicked);
+            StyleCard(child, ReferenceEquals(child, clicked));
         }
     }
 
-    /// <summary>时段和原因共用的一种可选卡片：交给原生 ToggleButton 画选中态。</summary>
-    private static ToggleButton BuildChoiceToggle(string title, string description, bool selected) => new()
+    /// <summary>
+    /// 可选卡片：选中态由代码画——底色是 10% 强调色、描边 45%，比原生 ToggleButton
+    /// 那种实心强调色淡得多，深色主题下也不会突然亮一块。
+    /// </summary>
+    private void StyleCard(Button card, bool selected)
+    {
+        card.BorderThickness = new Thickness(1);
+        card.CornerRadius = new CornerRadius(6);
+        card.Background = selected ? AccentBrush(0.10) : ThemeBrush("CardBackgroundFillColorDefaultBrush");
+        card.BorderBrush = selected ? AccentBrush(0.45) : ThemeBrush("ControlStrokeColorDefaultBrush");
+    }
+
+    /// <summary>时段和原因共用的一种可选卡片。</summary>
+    private Button BuildChoiceToggle(string title, string description, bool selected) => new()
     {
         Content = new StackPanel
         {
@@ -346,12 +357,11 @@ public partial class LeaveSettingsPage : SettingsPageBase
                 },
             },
         },
-        IsChecked = selected,
         HorizontalAlignment = HorizontalAlignment.Stretch,
         HorizontalContentAlignment = HorizontalAlignment.Center,
         Padding = new Thickness(8, 10),
-        CornerRadius = new CornerRadius(6),
     };
+
 
     private void ButtonAddLeave_OnClick(object? sender, RoutedEventArgs e)
     {
