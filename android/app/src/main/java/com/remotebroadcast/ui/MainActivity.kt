@@ -215,7 +215,7 @@ fun MainScreen(
     )
 
     LaunchedEffect(pages) {
-        mainPagerState.setPages(pages)
+        mainPagerState.updatePages(pages)
     }
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) { PagerInterceptionMode.Native }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor

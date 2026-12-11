@@ -68,7 +68,7 @@ class MainPagerState(
      * 记住换之前停在哪一页，换完按「同一个页面」找新下标——
      * 只在数字上收敛会把停在喊话页的人顶到请假页去。
      */
-    fun setPages(next: List<BottomBarDestination>) {
+    fun updatePages(next: List<BottomBarDestination>) {
         if (pages == next) return
         val current = pages.getOrNull(selectedPage)
         pages = next
