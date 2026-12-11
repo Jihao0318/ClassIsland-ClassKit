@@ -6,6 +6,15 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.remotebroadcast.data.remote.BroadcastApi
 import com.remotebroadcast.ui.screen.broadcast.BroadcastTriggerMode
 
+/** 「立即检测更新」的几种结局。 */
+sealed interface ManualCheck {
+    data object Idle : ManualCheck
+    data object Checking : ManualCheck
+    data object UpToDate : ManualCheck
+    data class Found(val versionCode: Int) : ManualCheck
+    data class Failed(val message: String) : ManualCheck
+}
+
 @Immutable
 data class SettingsUiState(
     val checkUpdate: Boolean = true,
