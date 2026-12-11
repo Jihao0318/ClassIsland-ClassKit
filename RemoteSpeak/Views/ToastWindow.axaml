@@ -60,17 +60,35 @@
             </ScrollViewer>
 
             <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
-            <Button x:Name="AckButton"
+            <!-- 底部动作栏：一条分隔线 + 左边说明 + 右边按钮，
+                 这样按钮左边不会是空的，倒计时也放得下 -->
+            <Border x:Name="ActionBar"
                     Grid.Row="2"
-                    Content="我知道了"
                     IsVisible="False"
-                    HorizontalAlignment="Right"
-                    HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"
-                    FontWeight="SemiBold"
-                    BorderThickness="0"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}"
-                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    Margin="0,14,0,0"
+                    Padding="0,12,0,0"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="AckHintText"
+                               Grid.Column="0"
+                               VerticalAlignment="Center"
+                               Margin="0,0,12,0"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                    <Button x:Name="AckButton"
+                            Grid.Column="1"
+                            Content="我知道了"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            FontWeight="SemiBold"
+                            BorderThickness="0"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 

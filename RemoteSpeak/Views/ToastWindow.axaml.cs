@@ -24,6 +24,7 @@ public partial class ToastWindow : Window
     private readonly int _totalSeconds;
     private int _leftSeconds;
     private int _ackLeftSeconds;
+    private int _peopleCount;
     private bool _paused;
 
     public ToastWindow()
@@ -55,10 +56,12 @@ public partial class ToastWindow : Window
     {
         InitializeComponent();
 
-        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成右下角的按钮。
-        AckButton.IsVisible = acknowledge;
+        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成底部的动作栏。
+        ActionBar.IsVisible = acknowledge;
         CloseButton.IsVisible = !acknowledge;
         AckButton.Click += (_, _) => Close();
+
+        _peopleCount = body.Split('\n').Length;
 
         // 按钮先出来，但前几秒是灰的、点不动，按秒倒计时。
         _ackLeftSeconds = acknowledge ? Math.Clamp(look.ToastAckDelaySeconds, 0, 600) : 0;
@@ -96,12 +99,11 @@ public partial class ToastWindow : Window
 
         // 按钮尺寸照 WinUI 3 的标准按钮：高 32、左右内边距 11、圆角 4、字号跟正文同级，
         // 再整体乘显示比例，这样它和窗口、和名单是一个尺度。
-        AckButton.FontSize = 14 * scale;
+        AckButton.FontSize = 14 * scale;    // 和名单正文同字号
         AckButton.Padding = new Thickness(11 * scale, 5 * scale, 11 * scale, 5 * scale);
         AckButton.MinHeight = 32 * scale;
-        AckButton.MinWidth = 106 * scale;   // 容得下「我知道了（10）」，倒计时时不会左右跳
         AckButton.CornerRadius = new CornerRadius(4 * scale);
-        AckButton.Margin = new Thickness(0, 14 * scale, 0, 0);
+        AckHintText.FontSize = 12 * scale;
         RootBorder.BorderThickness = new Thickness(1);
         RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
 
@@ -176,11 +178,16 @@ public partial class ToastWindow : Window
             Math.Max(area.Y, area.Y + area.Height - height - margin));
     }
 
-    /// <summary>倒计时没走完之前，按钮是灰的、点不动。</summary>
+    /// <summary>
+    /// 倒计时没走完之前按钮是灰的、点不动。倒计时写在左边的说明里，
+    /// 按钮本身的字不变，宽度也就不会一秒一跳。
+    /// </summary>
     private void SetAckEnabled(bool enabled)
     {
         AckButton.IsEnabled = enabled;
-        AckButton.Content = enabled ? "我知道了" : $"我知道了（{_ackLeftSeconds}）";
+        AckHintText.Text = enabled
+            ? $"{_peopleCount} 人请假"
+            : $"{_peopleCount} 人请假 · {_ackLeftSeconds} 秒后可关闭";
     }
 
     private void OnTick(object? sender, EventArgs e)
