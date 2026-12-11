@@ -381,6 +381,19 @@ public partial class LeaveSettingsPage : SettingsPageBase
         AnnounceResultTextBlock.Text = "已发出测试播报。";
     }
 
+    private void ButtonTestToast_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var provider = IAppHost.TryGetService<LeaveAnnounceState>()?.Provider;
+        if (provider == null)
+        {
+            ToastResultTextBlock.Text = "提醒提供方还没就绪，稍后再试。";
+            return;
+        }
+
+        provider.ToastTest();
+        ToastResultTextBlock.Text = "已弹出提示窗；今天没人请假就用张三、李四做样本。";
+    }
+
     // ---------- 一览表 ----------
 
     private void ButtonPrevWeek_OnClick(object? sender, RoutedEventArgs e)

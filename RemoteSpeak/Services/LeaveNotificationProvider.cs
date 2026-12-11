@@ -46,6 +46,23 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         _lessons.OnClass += OnClass;
     }
 
+    /// <summary>只弹右下角那个窗口，用来单独调它的样式和按钮延迟；没人请假就用两个假名字。</summary>
+    public void ToastTest()
+    {
+        var today = Today();
+        if (today.Count == 0)
+        {
+            var date = DateOnly.FromDateTime(_exactTime.GetCurrentLocalDateTime());
+            today =
+            [
+                new LeaveRecord { Name = "张三", Date = date, Reason = LeaveReasons.Sick },
+                new LeaveRecord { Name = "李四", Date = date, Reason = LeaveReasons.Personal }
+            ];
+        }
+
+        ShowToast(today);
+    }
+
     /// <summary>设置页的测试按钮直接调这个：绕过节流，立刻播一条。没人请假就念一句测试词。</summary>
     public void AnnounceTest()
     {
@@ -103,11 +120,6 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     /// </summary>
     private void ShowToast(IReadOnlyList<LeaveRecord> today)
     {
-        if (today.Count == 0)
-        {
-            return;
-        }
-
         Dispatcher.UIThread.Post(() =>
         {
             try

@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Timers;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
@@ -16,6 +15,7 @@ namespace RemoteSpeak.Views;
 /// 右下角提示窗：无边框、亚克力、置顶、不占任务栏。
 /// 请假那个（acknowledge）额外要两件事：除「我知道了」以外的区域点击穿透，
 /// 按钮在最初几秒不出现，逼着人先看名单。
+/// 计时全部跑在 UI 线程上（DispatcherTimer），不跨线程碰控件。
 /// </summary>
 public partial class ToastWindow : Window
 {
@@ -40,16 +40,15 @@ public partial class ToastWindow : Window
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
 
-    private readonly System.Timers.Timer _tick = new(1000);
-    private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
-    private readonly int _totalSeconds;
+    private DispatcherTimer? _ackTimer;
+
+    private int _totalSeconds;
     private int _leftSeconds;
     private bool _paused;
-
     private bool _clickThrough;
-    private bool _transparentApplied;
-    private DateTime _ackShowAt = DateTime.MaxValue;
     private IntPtr _hwnd;
 
     public ToastWindow()
@@ -81,24 +80,43 @@ public partial class ToastWindow : Window
     {
         InitializeComponent();
 
-        _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 600);
+        _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 3600);
         _leftSeconds = _totalSeconds;
 
         // 请假：没有叉，用右下角的「我知道了」，前几秒连按钮都不给。
         // 远程喊话：保留右上角的叉，正常交互。
         _clickThrough = acknowledge;
         CloseButton.IsVisible = !acknowledge;
-        AckButton.IsVisible = !acknowledge;
+        AckButton.IsVisible = false;
 
         if (acknowledge)
         {
             var delay = Math.Clamp(look.ToastAckDelaySeconds, 0, 600);
-            _ackShowAt = DateTime.UtcNow.AddSeconds(delay);
             AckButton.Click += (_, _) => Close();
 
             // 按钮出现得比自动关闭还晚的话，等于永远看不到它：把停留时间兜住。
             _totalSeconds = Math.Max(_totalSeconds, delay + 15);
             _leftSeconds = _totalSeconds;
+
+            if (delay <= 0)
+            {
+                // 0 秒就是立刻出现；DispatcherTimer 的间隔不能是 0。
+                AckButton.IsVisible = true;
+            }
+            else
+            {
+                _ackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(delay) };
+                _ackTimer.Tick += (_, _) =>
+                {
+                    _ackTimer!.Stop();
+                    AckButton.IsVisible = true;
+                };
+            }
+        }
+        else
+        {
+            // 喊话那个照旧：叉一直可用。
+            AckButton.IsVisible = false;
         }
 
         TitleText.Text = string.IsNullOrWhiteSpace(title) ? "提示" : title;
@@ -163,20 +181,29 @@ public partial class ToastWindow : Window
 
         CloseButton.Click += (_, _) => Close();
 
+        // 只有不穿透的窗口才收得到鼠标事件；穿透的那种靠轮询判断。
+        if (!_clickThrough)
+        {
+            RootBorder.PointerEntered += (_, _) => _paused = true;
+            RootBorder.PointerExited += (_, _) => _paused = false;
+        }
+
         Opened += (_, _) =>
         {
             PlaceBottomRight();
             Opacity = 1;
 
-            _tick.Elapsed += OnTick;
+            _tick.Tick += OnTick;
             _tick.Start();
+
+            if (_ackTimer is not null)
+            {
+                _ackTimer.Start();
+            }
 
             if (_clickThrough)
             {
                 _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-                ApplyExtendedStyles();
-                SetClickThrough(true);
-
                 _poll.Tick += OnPoll;
                 _poll.Start();
             }
@@ -185,8 +212,35 @@ public partial class ToastWindow : Window
         SizeChanged += (_, _) => PlaceBottomRight();
     }
 
-    /// <summary>不抢焦点、不进任务栏；穿透由 SetClickThrough 单独开关。</summary>
-    private void ApplyExtendedStyles()
+    /// <summary>
+    /// 穿透状态下窗口收不到鼠标事件，所以自己看光标：
+    /// 压到「我知道了」上就临时取消穿透，让那一下点得中；其余位置一直穿透。
+    /// 每次都重新写一遍样式：Avalonia 显示窗口时会重设扩展样式，缓存状态会失真。
+    /// </summary>
+    private void OnPoll(object? sender, EventArgs e)
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_hwnd == IntPtr.Zero)
+            {
+                _hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            }
+
+            var overButton = AckButton.IsVisible && IsUnderCursor(AckButton);
+            SetClickThrough(!overButton);
+        }
+        catch (Exception)
+        {
+            // 轮询出问题就当没穿透，别把窗口卡死。
+        }
+    }
+
+    private void SetClickThrough(bool enabled)
     {
         if (_hwnd == IntPtr.Zero)
         {
@@ -196,51 +250,19 @@ public partial class ToastWindow : Window
         try
         {
             var style = GetWindowLongPtr(_hwnd, GwlExStyle).ToInt64();
-            style |= WsExToolWindow | WsExNoActivate;
-            SetWindowLongPtr(_hwnd, GwlExStyle, new IntPtr(style));
+            var target = enabled
+                ? style | WsExTransparent | WsExToolWindow | WsExNoActivate
+                : style & ~WsExTransparent;
+
+            if (target != style)
+            {
+                SetWindowLongPtr(_hwnd, GwlExStyle, new IntPtr(target));
+            }
         }
         catch (Exception)
         {
-            // 拿不到窗口句柄就当没这回事：窗口照样显示，只是会抢焦点。
+            // 拿不到句柄或系统不让改：窗口退化成普通窗口，不影响显示。
         }
-    }
-
-    private void SetClickThrough(bool enabled)
-    {
-        if (_hwnd == IntPtr.Zero || _transparentApplied == enabled)
-        {
-            return;
-        }
-
-        try
-        {
-            var style = GetWindowLongPtr(_hwnd, GwlExStyle).ToInt64();
-            style = enabled ? style | WsExTransparent : style & ~WsExTransparent;
-            SetWindowLongPtr(_hwnd, GwlExStyle, new IntPtr(style));
-            _transparentApplied = enabled;
-        }
-        catch (Exception)
-        {
-            // 同上，失败就退化成普通窗口。
-        }
-    }
-
-    /// <summary>
-    /// 穿透状态下窗口收不到鼠标事件，所以自己看光标：
-    /// 压到「我知道了」上就临时取消穿透，让那一下点得中；其余位置一直穿透。
-    /// 悬停暂停也靠这里判。
-    /// ponytail: 40ms 轮询，手速极快时可能有一次点击落在穿透帧上；真出问题再换 WndProc 命中测试。
-    /// </summary>
-    private void OnPoll(object? sender, EventArgs e)
-    {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        var overButton = AckButton.IsVisible && IsUnderCursor(AckButton);
-        SetClickThrough(!overButton);
-        _paused = IsUnderCursor(RootBorder);
     }
 
     private static bool IsUnderCursor(Control control)
@@ -283,14 +305,8 @@ public partial class ToastWindow : Window
             Math.Max(area.Y, area.Y + area.Height - height - margin));
     }
 
-    private void OnTick(object? sender, ElapsedEventArgs e)
+    private void OnTick(object? sender, EventArgs e)
     {
-        // 按钮的延迟不受悬停影响：该出现就出现。
-        if (!AckButton.IsVisible && DateTime.UtcNow >= _ackShowAt)
-        {
-            Dispatcher.UIThread.Post(() => AckButton.IsVisible = true);
-        }
-
         if (_paused)
         {
             return;
@@ -303,13 +319,7 @@ public partial class ToastWindow : Window
         }
 
         _tick.Stop();
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (IsVisible)
-            {
-                Close();
-            }
-        });
+        Close();
     }
 
     private IBrush? TryGetThemeBrush(string key) =>
@@ -318,11 +328,16 @@ public partial class ToastWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _tick.Stop();
-        _tick.Elapsed -= OnTick;
-        _tick.Dispose();
+        _tick.Tick -= OnTick;
 
         _poll.Stop();
         _poll.Tick -= OnPoll;
+
+        if (_ackTimer is not null)
+        {
+            _ackTimer.Stop();
+            _ackTimer = null;
+        }
 
         base.OnClosed(e);
     }

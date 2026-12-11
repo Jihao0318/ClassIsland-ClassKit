@@ -267,9 +267,10 @@
                                   OnContent="弹出" OffContent="不弹" />
                 </fa:SettingsExpander.Footer>
 
-                <fa:SettingsExpanderItem Content="停留时间" Description="点「我知道了」可以提前关掉；鼠标停上去会暂停倒计时。">
+                <fa:SettingsExpanderItem Content="窗口停留时间"
+                                         Description="秒。到点自动消失；点「我知道了」可以提前关掉。">
                     <fa:SettingsExpanderItem.Footer>
-                        <fa:NumberBox Width="140" Minimum="3" Maximum="600" SmallChange="1"
+                        <fa:NumberBox Width="140" Minimum="3" Maximum="3600" SmallChange="5"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.Leave.ToastSeconds, Mode=TwoWay}" />
                     </fa:SettingsExpanderItem.Footer>
@@ -289,8 +290,20 @@
                     </fa:SettingsExpanderItem.Footer>
                 </fa:SettingsExpanderItem>
 
-                <fa:SettingsExpanderItem Content="按钮延迟"
-                                         Description="秒。这段时间不显示「我知道了」，逼着先看名单；0 就是立刻出现。">
+                <fa:SettingsExpanderItem Content="测试" Description="只弹这个窗口，不影响中间的提醒，也不受上课开关限制。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <Button Content="弹出测试" Click="ButtonTestToast_OnClick" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <TextBlock x:Name="ToastResultTextBlock"
+                           Margin="0,6,0,0"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                <fa:SettingsExpanderItem Content="按钮出现延迟"
+                                         Description="秒。这段时间不显示「我知道了」，逼着先看名单；0 就是立刻出现。停留时间会自动延长到「延迟 + 15 秒」，保证按钮一定看得到。">
                     <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="0" Maximum="600" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
