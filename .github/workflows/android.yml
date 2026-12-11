@@ -51,7 +51,7 @@ jobs:
       # 单元测试跑一遍：文案双语一致性、API 拼装这些只有测试能兜住。
       - name: Run unit tests
         working-directory: android
-        run: ./gradlew :app:testReleaseUnitTest --no-daemon
+        run: ./gradlew :app:test --no-daemon
 
       - name: Build release APK
         working-directory: android
