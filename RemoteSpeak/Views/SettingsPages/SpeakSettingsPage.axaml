@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:core="clr-namespace:ClassIsland.Core.Controls;assembly=ClassIsland.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
     xmlns:local="clr-namespace:RemoteSpeak.Views.SettingsPages"
@@ -15,144 +16,148 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
-            <!-- ===== 画面与朗读 ===== -->
+            <core:IconText Glyph="&#xED53;" Text="播报" Margin="0 8 0 4" />
+
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xED53;}"
                                  Header="画面与朗读"
-                                 Description="一条播报分两段：先弹遮罩，再显示正文，朗读念的是正文。正文静止一行显示，不滚动。"
+                                 Description="一条播报分两段：先弹遮罩，再显示正文。朗读念的是正文。"
                                  IsExpanded="True">
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="遮罩文字" Width="116" VerticalAlignment="Center" />
-                        <TextBox Width="240" Text="{Binding Settings.MaskText, Mode=TwoWay}" />
-                    </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="遮罩时长（秒）" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="遮罩文字" Description="遮罩上显示的那几个字。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Width="220" Text="{Binding Settings.MaskText, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="遮罩时长" Description="遮罩停留多少秒，之后换成正文。">
+                    <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="1" Maximum="30" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.MaskDurationSeconds, Mode=TwoWay}" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="语速（字/秒）" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="语速" Description="字/秒，只用来估算念完要多久。">
+                    <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="1" Maximum="12" SmallChange="0.5"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.WordsPerSecond, Mode=TwoWay}" />
-                        <TextBlock Text="只用来估算念完要多久"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="正文最长（秒）" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="正文最长" Description="正文最多显示多少秒，超时就收。">
+                    <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="5" Maximum="600" SmallChange="5"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.MaxSpeechDurationSeconds, Mode=TwoWay}" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="重复遍数" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="重复遍数" Description="只改朗读的那份文本，画面上还是原文那一句。接口带了 repeat 就以接口为准。">
+                    <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox Width="140" Minimum="1" Maximum="5" SmallChange="1"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.RepeatTimes, Mode=TwoWay}" />
-                        <TextBlock Text="接口带了 repeat 就以接口为准"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="朗读语音" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="朗读语音" Description="关掉只弹提醒和右下角窗口，不念。">
+                    <fa:SettingsExpanderItem.Footer>
                         <ToggleSwitch IsChecked="{Binding Settings.SpeakSpeechEnabled, Mode=TwoWay}"
                                       OnContent="念出来" OffContent="静音" />
-                        <TextBlock Text="关掉只弹提醒和右下角窗口，不念"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="右下角提示" Width="116" VerticalAlignment="Center" />
-                        <ToggleSwitch IsChecked="{Binding Settings.SpeakToastEnabled, Mode=TwoWay}"
-                                      OnContent="弹出" OffContent="不弹" />
-                        <fa:NumberBox Width="110" Minimum="3" Maximum="600" SmallChange="1"
-                                      SpinButtonPlacementMode="Inline"
-                                      Value="{Binding Settings.SpeakToastSeconds, Mode=TwoWay}" />
-                        <TextBlock Text="秒后收起（外观跟请假页那套一致）"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </StackPanel>
-
-                    <TextBlock Text="正文是静止的一行，不滚动：字比画面宽就只显示得下的一部分，末尾收成省略号，但会整句念完。停留时间按「字数 × 遍数 ÷ 语速 + 2 秒」估，再套上面的最长时间——画面一收宿主就清空语音队列，所以估短了会把句子截断，宁可放宽。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                    <TextBlock Text="重复遍数只改朗读的那份文本，画面上还是原文那一句（宿主把显示文本和朗读文本分成两个字段）。念完一遍接着念下一遍，中间靠句末标点断开；原文没带标点会补一个句号，只为停顿，画面看不到它。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                </StackPanel>
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="正文是静止的一行，不滚动：字比画面宽就只显示得下的一部分，末尾收成省略号，但会整句念完。停留时间按「字数 × 遍数 ÷ 语速 + 2 秒」估，再套上面的最长时间——画面一收宿主就清空语音队列，所以估短了会把句子截断，宁可放宽。" />
             </fa:SettingsExpander>
 
-            <!-- ===== 摄像头取景 ===== -->
+            <core:IconText Glyph="&#xE7C3;" Text="右下角提示窗" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE7C3;}"
+                                 Header="远程喊话提示窗"
+                                 Description="喊话时在右下角也弹一个窗口，和中间的提醒并存。外观跟请假页那套共用。">
+                <fa:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.SpeakToastEnabled, Mode=TwoWay}"
+                                  OnContent="弹出" OffContent="不弹" />
+                </fa:SettingsExpander.Footer>
+
+                <fa:SettingsExpanderItem Content="停留时间" Description="点右上角的叉可以提前关掉；鼠标停上去会暂停倒计时。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <fa:NumberBox Width="140" Minimum="3" Maximum="600" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.SpeakToastSeconds, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xE722;" Text="摄像头取景" Margin="0 8 0 4" />
+
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE722;}"
                                  Header="摄像头取景"
-                                 Description="GET /snapshot 抓一帧本机摄像头画面，返回 JPEG。默认关闭。"
-                                 IsExpanded="False">
+                                 Description="GET /snapshot 抓一帧本机摄像头画面，返回 JPEG。默认关闭。">
                 <fa:SettingsExpander.Footer>
                     <ToggleSwitch IsChecked="{Binding Settings.SnapshotEnabled, Mode=TwoWay}"
                                   OffContent="已关闭" OnContent="已开启" />
                 </fa:SettingsExpander.Footer>
 
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <TextBlock Text="只监听本机，和播报共用同一个 Token；留空 Token 就等于本机任何程序都能取图。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+                <fa:SettingsExpanderItem Content="摄像头" Description="以共享方式读取，不会把摄像头从视频会议或直播手里抢走。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox x:Name="DeviceComboBox" Width="280"
+                                      SelectionChanged="DeviceComboBox_OnSelectionChanged" />
+                            <Button Content="重新扫描" Click="ButtonRescanDevices_OnClick" />
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="摄像头" Width="116" VerticalAlignment="Center" />
-                        <ComboBox x:Name="DeviceComboBox" Width="300"
-                                  SelectionChanged="DeviceComboBox_OnSelectionChanged" />
-                        <Button Content="重新扫描" Click="ButtonRescanDevices_OnClick" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="出图尺寸" Width="116" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="出图尺寸" Description="摄像头给不了这个尺寸时按等比缩放，不会拉伸。">
+                    <fa:SettingsExpanderItem.Footer>
                         <ComboBox x:Name="ResolutionComboBox" Width="160"
                                   SelectionChanged="ResolutionComboBox_OnSelectionChanged" />
-                        <TextBlock Text="摄像头给不了这个尺寸时按等比缩放，不会拉伸"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="试拍一张" Click="ButtonTestSnapshot_OnClick" />
-                        <Button Content="打开所在文件夹" Click="ButtonOpenSnapshotFolder_OnClick" />
-                        <Button Content="删除试拍图" Click="ButtonDeleteSnapshot_OnClick" />
-                    </StackPanel>
+                <fa:SettingsExpanderItem Content="试拍" Description="走的就是接口那条路：开摄像头、等自动曝光稳定、缩放到上面的尺寸、编成 JPEG，约 1.3 秒。只有试拍会写文件，固定一张、每次覆盖。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="试拍一张" Click="ButtonTestSnapshot_OnClick" />
+                            <Button Content="打开文件夹" Click="ButtonOpenSnapshotFolder_OnClick" />
+                            <Button Content="删除试拍图" Click="ButtonDeleteSnapshot_OnClick" />
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <TextBlock x:Name="SnapshotResultTextBlock"
-                               VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" />
+                <TextBlock x:Name="SnapshotResultTextBlock"
+                           Margin="0,8,0,0"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="· 「试拍一张」走的就是接口那条路：开摄像头、等自动曝光稳定（丢掉前两张偏黑的）、缩放到上面的尺寸、编成 JPEG，约 1.3 秒。"
-                                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                        <TextBlock Text="· 以共享方式读取，不会把摄像头从视频会议或直播手里抢走；代价是改不了摄像头正在出的尺寸。"
-                                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                        <TextBlock Text="· 接口取走的那张不落盘——JPEG 在内存里编好直接写进 HTTP 响应，拍一百次硬盘上也不会多一个字节。"
-                                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                        <TextBlock Text="· 只有「试拍一张」会写文件，固定那一张、每次覆盖（720 档约 227 KB）。不想让学生的脸留在机器上，点「删除试拍图」。"
-                                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                        <TextBlock Text="· 开着头像上没有任何提示：不写角标、不加水印，宿主的摄像头指示灯该亮还是会亮。要不要在网页那边标一句「本教室画面已接入」，由调用方决定。"
-                                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                    </StackPanel>
-                </StackPanel>
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="接口取走的那张不落盘，JPEG 在内存里编好直接写进 HTTP 响应。开着头像上没有任何提示，宿主的摄像头指示灯该亮还是会亮。" />
             </fa:SettingsExpander>
 
-            <!-- ===== 没有声音先看这里 ===== -->
+            <core:IconText Glyph="&#xE02F;" Text="排查" Margin="0 8 0 4" />
+
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE02F;}"
                                  Header="没有声音先看这里"
                                  Description="朗读走的是 ClassIsland 自己的语音引擎，由宿主的两个开关控制。">
-                <StackPanel Spacing="8" Margin="0,8,0,0">
-                    <fa:InfoBar Severity="Warning" IsOpen="True" IsClosable="False"
-                                Message="ClassIsland 出厂时就把「启用提醒语音」关着，不开只有画面、没有声音。" />
-                    <TextBlock Text="① 设置 → 提醒 → 启用提醒语音：总开关，必须先打开。"
-                               FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock Text="② 设置 → 提醒 → 提醒管理 → 远程播报：如果在这里打开了「对此提醒来源启用特殊高级设置」，那么它以本条自己的「启用提醒语音」为准，而这个子开关默认是关的——开了高级设置却没勾它，这条播报同样没声音。不需要差异化就用全局开关，别开高级设置。"
-                               FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock Text="③ 播报内容本身：遮罩段先念喊话人的 Token 名称，正文段再念正文；只有通知不出声时两段都不念。"
-                               FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock Text="念出来用的是宿主里选定的语音引擎和音色，本插件不再自带朗读通道。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                </StackPanel>
+
+                <fa:InfoBar Severity="Warning" IsOpen="True" IsClosable="False"
+                            Message="ClassIsland 出厂时就把「启用提醒语音」关着，不开只有画面、没有声音。" />
+
+                <fa:SettingsExpanderItem Content="① 全局开关"
+                                         Description="设置 → 提醒 → 启用提醒语音。必须先打开，否则任何播报都不出声。" />
+
+                <fa:SettingsExpanderItem Content="② 提醒来源的高级设置"
+                                         Description="设置 → 提醒 → 提醒管理 → 远程播报。如果打开了「对此提醒来源启用特殊高级设置」，就以本条自己的「启用提醒语音」为准，而这个子开关默认是关的——开了高级设置却没勾它，同样没声音。不需要差异化就别开高级设置。" />
+
+                <fa:SettingsExpanderItem Content="③ 播报内容本身"
+                                         Description="遮罩段先念喊话人的 Token 名称，正文段再念正文；只有通知不出声时两段都不念。" />
+
+                <fa:SettingsExpanderItem Content="语音引擎"
+                                         Description="念出来用的是宿主里选定的语音引擎和音色，本插件不再自带朗读通道。" />
             </fa:SettingsExpander>
 
         </StackPanel>

@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:core="clr-namespace:ClassIsland.Core.Controls;assembly=ClassIsland.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
     xmlns:local="clr-namespace:RemoteSpeak.Views.SettingsPages"
@@ -15,6 +16,8 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
+            <core:IconText Glyph="&#xE4D0;" Text="服务" Margin="0 8 0 4" />
+
             <!-- ===== HTTP 服务 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE4D0;}"
                                  Header="HTTP 服务"
@@ -25,175 +28,186 @@
                                   OffContent="已关闭" OnContent="运行中" />
                 </fa:SettingsExpander.Footer>
 
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <TextBlock Text="只监听本机（localhost 与 127.0.0.1），其他设备连不上；网络怎么打通由调用方自己处理。关闭时完全不监听任何端口。开着的时候服务会自己保活：端口一时被别的程序占着、或者休眠唤醒后监听断了，都会按 1 秒到 15 秒的退避在后台自动重绑，占用方一让开就恢复，不用重启 ClassIsland。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="端口" Width="72" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="端口" Description="默认 8765，被占用时换一个。">
+                    <fa:SettingsExpanderItem.Footer>
                         <fa:NumberBox x:Name="PortBox"
                                       Width="160"
                                       Minimum="1" Maximum="65535"
                                       SmallChange="1" LargeChange="10"
                                       SpinButtonPlacementMode="Inline"
                                       Value="{Binding Settings.HttpPort, Mode=TwoWay}" />
-                        <TextBlock Text="默认 8765，被占用时换一个"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-
-                    <Separator Margin="0,4" />
-
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="状态" Width="72" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="运行状态">
+                    <fa:SettingsExpanderItem.Footer>
                         <TextBlock x:Name="StatusTextBlock" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock x:Name="ErrorTextBlock"
-                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                               TextWrapping="Wrap" IsVisible="False" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <Button Content="复制调用示例" Click="ButtonCopyExample_OnClick"
-                            HorizontalAlignment="Left" />
-                </StackPanel>
+                <fa:SettingsExpanderItem Content="调用示例" Description="把一条现成的 curl 命令复制到剪贴板。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <Button Content="复制" Click="ButtonCopyExample_OnClick" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <TextBlock x:Name="ErrorTextBlock"
+                           Margin="0,6,0,0"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           TextWrapping="Wrap" IsVisible="False" />
+
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="只监听本机（localhost 与 127.0.0.1），其他设备连不上；网络怎么打通由调用方自己处理。关闭时完全不监听任何端口。开着的时候服务会自己保活：端口一时被别的程序占着、或者休眠唤醒后监听断了，都会按 1 秒到 15 秒的退避在后台自动重绑。" />
             </fa:SettingsExpander>
 
             <!-- ===== 访问 Token ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE8D7;}"
                                  Header="访问 Token"
-                                 Description="每条 Token 可以单独控制能否播报、能否取景、能否改请假。没有启用的 Token 时不校验。">
-                <StackPanel Spacing="8" Margin="0,8,0,0">
-                    <Grid ColumnDefinitions="140,*,48,48,48,48,150,100">
-                        <TextBlock Grid.Column="0" Text="名称" FontSize="12" Opacity="0.6" />
-                        <TextBlock Grid.Column="1" Text="Token" FontSize="12" Opacity="0.6" />
-                        <TextBlock Grid.Column="2" Text="通知" FontSize="12" Opacity="0.6" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="朗读" FontSize="12" Opacity="0.6" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="取景" FontSize="12" Opacity="0.6" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="考勤" FontSize="12" Opacity="0.6" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="6" Text="使用情况" FontSize="12" Opacity="0.6" />
-                        <TextBlock Grid.Column="7" Text="操作" FontSize="12" Opacity="0.6" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Settings.Tokens}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Spacing="6" Margin="0,4,0,0">
-                                    <Grid ColumnDefinitions="140,*,48,48,48,48,150,100" VerticalAlignment="Center">
-                                        <TextBox Grid.Column="0" Margin="0,0,8,0"
-                                                 Text="{Binding Name, Mode=TwoWay}"
-                                                 Watermark="名称" />
-                                        <TextBlock Grid.Column="1" Margin="0,0,8,0"
-                                                   Text="{Binding Value}"
-                                                   FontFamily="Consolas"
-                                                   FontSize="11"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center"
-                                                   Opacity="0.75" />
-                                        <CheckBox Grid.Column="2" IsChecked="{Binding AllowNotify, Mode=TwoWay}"
-                                                  HorizontalAlignment="Center" />
-                                        <CheckBox Grid.Column="3" IsChecked="{Binding AllowSpeak, Mode=TwoWay}"
-                                                  HorizontalAlignment="Center" />
-                                        <CheckBox Grid.Column="4" IsChecked="{Binding AllowSnapshot, Mode=TwoWay}"
-                                                  HorizontalAlignment="Center" />
-                                        <CheckBox Grid.Column="5" IsChecked="{Binding AllowLeave, Mode=TwoWay}"
-                                                  HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="6" Margin="0,0,8,0"
-                                                   Text="{Binding UsageText}"
-                                                   FontSize="11" Opacity="0.65"
-                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="6">
-                                            <Button Content="复制" Padding="8,4" Click="ButtonCopyToken_OnClick" />
-                                            <Button Content="删除" Padding="8,4" Click="ButtonDeleteToken_OnClick" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Separator Opacity="0.5" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Content="新增 Token" Click="ButtonAddToken_OnClick" HorizontalAlignment="Left" />
-                    <TextBlock Text="停用的 Token 保留配置但不再放行请求；Token 值可随时复制。"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                </StackPanel>
+                                 Description="每条 Token 可以单独控制能否播报、能否取景、能否改请假。没有启用的 Token 时不校验。"
+                                 IsExpanded="True">
+
+                <Grid ColumnDefinitions="150,*,44,44,44,44,140,96" Margin="0,10,0,4">
+                    <TextBlock Grid.Column="0" Text="名称" FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="Token" FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="通知" FontSize="12" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="3" Text="朗读" FontSize="12" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="4" Text="取景" FontSize="12" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="5" Text="考勤" FontSize="12" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="6" Text="使用情况" FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="7" Text="操作" FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Settings.Tokens}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Spacing="6" Margin="0,2,0,6">
+                                <Grid ColumnDefinitions="150,*,44,44,44,44,140,96" VerticalAlignment="Center">
+                                    <TextBox Grid.Column="0" Margin="0,0,8,0"
+                                             Text="{Binding Name, Mode=TwoWay}"
+                                             Watermark="名称" />
+                                    <TextBlock Grid.Column="1" Margin="0,0,8,0"
+                                               Text="{Binding Value}"
+                                               FontFamily="Consolas"
+                                               FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <CheckBox Grid.Column="2" IsChecked="{Binding AllowNotify, Mode=TwoWay}"
+                                              HorizontalAlignment="Center" />
+                                    <CheckBox Grid.Column="3" IsChecked="{Binding AllowSpeak, Mode=TwoWay}"
+                                              HorizontalAlignment="Center" />
+                                    <CheckBox Grid.Column="4" IsChecked="{Binding AllowSnapshot, Mode=TwoWay}"
+                                              HorizontalAlignment="Center" />
+                                    <CheckBox Grid.Column="5" IsChecked="{Binding AllowLeave, Mode=TwoWay}"
+                                              HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="6" Margin="0,0,8,0"
+                                               Text="{Binding UsageText}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="4">
+                                        <Button Content="复制" Padding="10,5" Click="ButtonCopyToken_OnClick" />
+                                        <Button Content="删除" Padding="10,5" Click="ButtonDeleteToken_OnClick" />
+                                    </StackPanel>
+                                </Grid>
+                                <Separator Opacity="0.4" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="新增 Token" Classes="accent"
+                        HorizontalAlignment="Left" Margin="0,6,0,0"
+                        Click="ButtonAddToken_OnClick" />
+
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="停用的 Token 保留配置但不再放行请求；Token 值可随时复制。" />
             </fa:SettingsExpander>
 
             <!-- ===== 接口 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE61C;}"
                                  Header="接口"
                                  Description="GET /health 探活，GET /permissions 查权限，POST /speak 播报，GET /snapshot 取景（默认关），GET/POST/DELETE /leave 查、写、删请假，OPTIONS 预检已放行。">
-                <StackPanel Spacing="10" Margin="0,8,0,0">
 
-                    <TextBlock Text="接口一览" FontSize="13" FontWeight="SemiBold" />
-                    <Grid ColumnDefinitions="72,124,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="GET" FontSize="12" Opacity="0.75" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="/health" FontSize="12" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Text="探活，回 { &quot;ok&quot;: true, &quot;name&quot;: &quot;远程播报&quot; }；不校验 Token"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="POST" FontSize="12" Opacity="0.75" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="/speak" FontSize="12" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="播报。body 是 JSON：{ &quot;text&quot;: &quot;要被朗读的文本&quot;, &quot;repeat&quot;: 3 }；repeat 可选，1-5"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="GET" FontSize="12" Opacity="0.75" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="/permissions" FontSize="12" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="查这条 Token 能做什么：回 { &quot;notify&quot;: true, &quot;speak&quot;: true, &quot;snapshot&quot;: false, &quot;leave&quot;: true }"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="GET" FontSize="12" Opacity="0.75" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="/snapshot" FontSize="12" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" Text="取景，回一帧 image/jpeg；要先在「远程喊话」里打开"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="GET" FontSize="12" Opacity="0.75" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="4" Grid.Column="2" Text="查一段日期的请假名单，?from=&amp;to= 缺省是本周；上面「请假名单」页里能看到同样的数据"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="POST" FontSize="12" Opacity="0.75" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="2" Text="一次写入一批人 × 一批天。body：{ &quot;names&quot;: [&quot;张三&quot;], &quot;dates&quot;: [&quot;2026-11-27&quot;], &quot;period&quot;: &quot;full&quot;, &quot;reason&quot;: &quot;sick&quot; }"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="DELETE" FontSize="12" Opacity="0.75" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="1" Text="/leave" FontSize="12" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="2" Text="删掉一个人一天。body：{ &quot;name&quot;: &quot;张三&quot;, &quot;date&quot;: &quot;2026-11-27&quot; }"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
-                    </Grid>
+                <core:IconText Glyph="&#xE8A7;" Text="接口一览" Margin="0 10 0 4" />
+                <Grid ColumnDefinitions="72,124,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="GET" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="/health" FontSize="12" FontFamily="Consolas" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="探活，回 { &quot;ok&quot;: true, &quot;name&quot;: &quot;远程播报&quot; }；不校验 Token"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="POST" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="/speak" FontSize="12" FontFamily="Consolas" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="播报。body 是 JSON：{ &quot;text&quot;: &quot;要被朗读的文本&quot;, &quot;repeat&quot;: 3 }；repeat 可选，1-5"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="GET" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="/permissions" FontSize="12" FontFamily="Consolas" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="查这条 Token 能做什么：回 { &quot;notify&quot;: true, &quot;speak&quot;: true, &quot;snapshot&quot;: false, &quot;leave&quot;: true }"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="GET" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="/snapshot" FontSize="12" FontFamily="Consolas" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="取景，回一帧 image/jpeg；要先在「远程喊话」里打开"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="GET" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="/leave" FontSize="12" FontFamily="Consolas" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" Text="查一段日期的请假名单，?from=&amp;to= 缺省是本周；「请假名单」页里能看到同样的数据"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="POST" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="/leave" FontSize="12" FontFamily="Consolas" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="2" Text="一次写入一批人 × 一批天。body：{ &quot;names&quot;: [&quot;张三&quot;], &quot;dates&quot;: [&quot;2026-11-27&quot;], &quot;period&quot;: &quot;full&quot;, &quot;reason&quot;: &quot;sick&quot; }"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="DELETE" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="/leave" FontSize="12" FontFamily="Consolas" Margin="0,8,0,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="2" Text="删掉一个人一天。body：{ &quot;name&quot;: &quot;张三&quot;, &quot;date&quot;: &quot;2026-11-27&quot; }"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </Grid>
 
-                    <TextBlock Text="返回码" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
-                    <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="200" FontSize="12" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="健康检查通过，或者取景图、请假数据" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="202" FontSize="12" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="已受理——只代表进了队列，不代表念完了" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="400" FontSize="12" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="text 为空、repeat 不在 1-5；请假：日期越界、名字为空或超长、period 写错、items 不是数组" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="401" FontSize="12" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Token 不对——上面填了 Token，请求就得带 X-Token 头" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="403" FontSize="12" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="这条 Token 没有对应权限（通知/朗读/取景/考勤）" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="404" FontSize="12" />
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="路径不存在，或者取景功能没开" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="405" FontSize="12" />
-                        <TextBlock Grid.Row="6" Grid.Column="1" Text="方法不对：/speak 只收 POST，/snapshot 只收 GET，/leave 收 GET、POST、DELETE" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="7" Grid.Column="0" Text="413" FontSize="12" />
-                        <TextBlock Grid.Row="7" Grid.Column="1" Text="请求体超过 64 KB" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="8" Grid.Column="0" Text="503" FontSize="12" />
-                        <TextBlock Grid.Row="8" Grid.Column="1" Text="插件正在启动或停止，或者摄像头拍不出图——error 里写的是具体原因" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                    </Grid>
-                    <TextBlock Text="出错时 body 统一是 { &quot;ok&quot;: false, &quot;error&quot;: &quot;原因&quot; }；Content-Type 建议写 application/json; charset=utf-8。"
-                               FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                <core:IconText Glyph="&#xE9CE;" Text="返回码" Margin="0 14 0 4" />
+                <Grid ColumnDefinitions="52,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="200" FontSize="12" FontFamily="Consolas" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="健康检查通过，或者取景图、请假数据" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="202" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="已受理——只代表进了队列，不代表念完了" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="400" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="text 为空、repeat 不在 1-5；请假：日期越界、名字为空或超长、period 写错、items 不是数组" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="401" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="Token 不对——上面填了 Token，请求就得带 X-Token 头" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="403" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="这条 Token 没有对应权限（通知 / 朗读 / 取景 / 考勤）" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="404" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="路径不存在，或者取景功能没开" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="405" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="方法不对：/speak 只收 POST，/snapshot 只收 GET，/leave 收 GET、POST、DELETE" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="413" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Text="请求体超过 64 KB" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="8" Grid.Column="0" Text="503" FontSize="12" FontFamily="Consolas" Margin="0,4,0,0" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" Text="插件正在启动或停止，或者摄像头拍不出图——error 里写的是具体原因" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </Grid>
 
-                    <TextBlock Text="行为说明" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="· 同一句可以连念几遍：接口的 repeat（1-5）优先，没写就用「远程喊话」里的重复遍数；画面上只显示一次原文，念的是重复过的那份。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 新播报顶掉上一条：旧画面立刻收，念到一半的语音立刻掐，连发多条只有最后一条会念完。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 打断的范围比预期大：宿主的语音队列全局只有一条，掐的时候别的插件排队的朗读会一起清空。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 反过来，如果这一刻是别的提醒（比如上课提醒）正占着画面，本条排在它后面显示，语音随之延后。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 若 设置 → 提醒 里的「启用提醒」总开关是关的，画面会被直接丢弃，但接口照样回 202，不报错。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 请假按「一个人 + 一天」存，POST 是一次批量写入（不用先拉再交），DELETE 删单条。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                        <TextBlock Text="· 只监听本机，其他设备连不上；跨网怎么打通由调用方自己处理。"
-                                   FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                    </StackPanel>
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False" Margin="0,10,0,0"
+                            Message="出错时 body 统一是 { &quot;ok&quot;: false, &quot;error&quot;: &quot;原因&quot; }；Content-Type 建议写 application/json; charset=utf-8。" />
+
+                <core:IconText Glyph="&#xE946;" Text="行为说明" Margin="0 14 0 4" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="· 同一句可以连念几遍：接口的 repeat（1-5）优先，没写就用「远程喊话」里的重复遍数；画面上只显示一次原文。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="· 新播报顶掉上一条：旧画面立刻收，念到一半的语音立刻掐，连发多条只有最后一条会念完。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="· 打断的范围比预期大：宿主的语音队列全局只有一条，掐的时候别的插件排队的朗读会一起清空。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="· 反过来，如果这一刻是别的提醒（比如上课提醒）正占着画面，本条排在它后面显示，语音随之延后。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="· 若 设置 → 提醒 里的「启用提醒」总开关是关的，画面会被直接丢弃，但接口照样回 202，不报错。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="· 请假按「一个人 + 一天」存，POST 是一次批量写入（不用先拉再交），DELETE 删单条。"
+                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </fa:SettingsExpander>
 
@@ -203,55 +217,57 @@
                                  Description="正常请求也记，最多 300 条，新的在最前面。"
                                  IsExpanded="True">
                 <fa:SettingsExpander.Footer>
-                    <TextBlock x:Name="LogCountTextBlock" Opacity="0.7" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LogCountTextBlock" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </fa:SettingsExpander.Footer>
 
-                <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="记录正常请求" Width="104" VerticalAlignment="Center" />
+                <fa:SettingsExpanderItem Content="记录正常请求" Description="关掉就退回只记错误；错误无论如何都留。">
+                    <fa:SettingsExpanderItem.Footer>
                         <ToggleSwitch IsChecked="{Binding Settings.LogRequests, Mode=TwoWay}"
                                       OffContent="只记错误" OnContent="全部记录" />
-                        <TextBlock Text="关掉就退回只记错误；错误无论如何都留"
-                                   FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
 
-                    <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="4" Padding="12,8">
-                        <ScrollViewer Height="280">
-                            <StackPanel Spacing="4">
-                                <ItemsControl x:Name="LogItemsControl">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Display}" FontSize="12" TextWrapping="Wrap" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock x:Name="LogEmptyTextBlock" Text="还没有记录。"
-                                           FontSize="12" Opacity="0.6" />
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Border>
+                <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,8,0,0">
+                    <ScrollViewer Height="280">
+                        <StackPanel Spacing="4">
+                            <ItemsControl x:Name="LogItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Display}" FontSize="12" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="LogEmptyTextBlock" Text="还没有记录。"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="清空日志" Click="ButtonClearLog_OnClick" />
-                        <Button Content="打开日志文件" Click="ButtonOpenLog_OnClick" />
-                        <Button Content="打开 ClassIsland 日志目录" Click="ButtonOpenHostLogs_OnClick" />
-                    </StackPanel>
-
-                    <TextBlock x:Name="LogHintTextBlock"
-                               FontSize="12" Opacity="0.6" TextWrapping="Wrap"
-                               Text="这里记的是插件自己看得见的：每条请求的方法、路径和状态码；播报多带字数和正文前 20 字，取景多带设备、尺寸、大小和耗时，请假多带日期范围和条数；Token 永远不进日志。念没念出声是另一码事——EdgeTTS 连不上、429、语音生成超时都发生在宿主的语音服务里，ISpeechService 不会把失败回调给插件，所以得点上面第三个按钮去 ClassIsland 的日志里查。" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                    <Button Content="清空日志" Click="ButtonClearLog_OnClick" />
+                    <Button Content="打开日志文件" Click="ButtonOpenLog_OnClick" />
+                    <Button Content="打开 ClassIsland 日志目录" Click="ButtonOpenHostLogs_OnClick" />
                 </StackPanel>
+
+                <TextBlock x:Name="LogHintTextBlock"
+                           FontSize="12" Margin="0,8,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Text="这里记的是插件自己看得见的：每条请求的方法、路径和状态码；播报多带字数和正文前 20 字，取景多带设备、尺寸、大小和耗时，请假多带日期范围和条数；Token 永远不进日志。念没念出声是另一码事——EdgeTTS 连不上、429、语音生成超时都发生在宿主的语音服务里，ISpeechService 不会把失败回调给插件，所以得点上面第三个按钮去 ClassIsland 的日志里查。" />
             </fa:SettingsExpander>
 
-            <!-- ===== 关于 ===== -->
             <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE0C1;}"
                                  Header="关于远程播报">
                 <TextBlock Text="{Binding AboutText}"
-                           Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0" />
+                           Margin="0,10,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </fa:SettingsExpander>
 
         </StackPanel>
     </ScrollViewer>
+
 </ci:SettingsPageBase>

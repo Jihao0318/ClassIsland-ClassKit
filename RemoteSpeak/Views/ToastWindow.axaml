@@ -29,7 +29,8 @@
                            Text="今日请假"
                            FontSize="15"
                            FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <Button x:Name="CloseButton"
                         Grid.Column="1"
                         Content="✕"
@@ -56,23 +57,20 @@
                 <TextBlock x:Name="NamesText"
                            FontSize="14"
                            LineHeight="22"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </ScrollViewer>
 
             <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
             <Button x:Name="AckButton"
                     Grid.Row="2"
+                    Classes="accent"
                     Content="我知道了"
                     IsVisible="False"
                     HorizontalAlignment="Right"
-                    Margin="0,14,0,0"
-                    Padding="18,8"
-                    CornerRadius="6"
-                    FontSize="13"
-                    FontWeight="SemiBold"
-                    BorderThickness="0"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}"
-                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    Margin="0,16,0,0"
+                    Padding="20,8"
+                    FontSize="13" />
         </Grid>
     </Border>
 
