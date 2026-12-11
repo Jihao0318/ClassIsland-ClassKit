@@ -114,15 +114,8 @@ public partial class ToastWindow : Window
     {
         var scale = Math.Clamp(settings.ToastScale, 60, 250) / 100.0;
 
-        // 宽度按内容算：名字越长越宽，短就窄一点；上限卡住后由 TextBlock 折行。
-        var lines = NamesText.Text?.Split('\n') ?? [];
-        var longest = lines.Length == 0 ? 0 : lines.Max(line => line.Length);
-        var namesWidth = Math.Clamp(longest * 14.0, 110, 240);
-        var titleWidth = (TitleText.Text?.Length ?? 0) * 15.0;
-        var need = Math.Max(titleWidth, namesWidth + (AckButton.IsVisible ? 150 + 12 : 0));
-
-        Width = Math.Clamp(need + 34, 230, 420) * scale;
-        MaxHeight = 400 * scale;
+        Width = 380 * scale;
+        MaxHeight = 360 * scale;
 
         TitleText.FontSize = 15 * scale;
         NamesText.FontSize = 14 * scale;
@@ -131,15 +124,12 @@ public partial class ToastWindow : Window
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
 
-        // 「我知道了」按 1.0 版的比例整体放大：字号、内边距、圆角一起走，别只放大盒子。
-        AckButton.FontSize = 13 * scale;
-        AckButton.Padding = new Thickness(20 * scale, 8 * scale, 20 * scale, 8 * scale);
-        AckButton.CornerRadius = new CornerRadius(6 * scale);
-        // 固定宽度：倒计时每秒换一次字数，不定宽的话按钮左右会一直抖。
-        AckButton.Width = 150 * scale;
-        AckButton.Margin = new Thickness(0, 12 * scale, 0, 0);
+        // 按钮保持改之前那版的原样：不跟着比例放大，圆角用主题默认。
+        AckButton.FontSize = 13;
+        AckButton.Padding = new Thickness(20, 8, 20, 8);
+        AckButton.Margin = new Thickness(0, 16, 0, 0);
 
-        RootBorder.Padding = new Thickness(16 * scale, 14 * scale, 16 * scale, 16 * scale);
+        RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
         RootBorder.CornerRadius = new CornerRadius(12 * scale);
         RootBorder.BorderThickness = new Thickness(1);
 
