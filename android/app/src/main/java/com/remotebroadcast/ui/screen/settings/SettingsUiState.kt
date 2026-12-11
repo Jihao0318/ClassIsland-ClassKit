@@ -27,8 +27,8 @@ data class SettingsUiState(
     val broadcastTriggerMode: Int = BroadcastTriggerMode.CONFIRM.value,
     val snapshotAutoRefresh: Boolean = false,
     val snapshotAllowed: Boolean = true,
-    val downloadChannel: String = "github",
-    val downloadChannelCustom: String = "",
+    /** 「立即检测更新」的结果。 */
+    val manualCheck: ManualCheck = ManualCheck.Idle,
 )
 
 @Immutable
@@ -41,6 +41,5 @@ data class SettingsScreenActions(
     val onSetBroadcastTriggerIndex: (Int) -> Unit,
     val onSetBroadcastRepeatIndex: (Int) -> Unit,
     val onSetSnapshotAutoRefresh: (Boolean) -> Unit,
-    val onSetDownloadChannelIndex: (Int) -> Unit,
-    val onSetDownloadChannelCustom: (String) -> Unit,
+    val onCheckUpdateNow: () -> Unit,
 )

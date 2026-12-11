@@ -21,7 +21,7 @@ import com.remotebroadcast.ui.screen.home.UpdateState
 import com.remotebroadcast.ui.util.canInstallPackages
 import com.remotebroadcast.ui.util.checkNewVersion
 import com.remotebroadcast.ui.util.downloadApk
-import com.remotebroadcast.ui.util.downloadChannels
+import com.remotebroadcast.ui.util.pickFastestChannel
 import com.remotebroadcast.ui.util.installApk
 import com.remotebroadcast.ui.util.openInstallPermissionSettings
 import com.remotebroadcast.ui.util.resolveDeviceName
@@ -66,8 +66,9 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val url = downloadChannels(info.downloadUrl).first().url
-                    downloadApk(url) { percent ->
+                    // 三条线路并发试，谁先应答就用谁。
+                    val channel = pickFastestChannel(info.downloadUrl)
+                    downloadApk(channel.url) { percent ->
                         _uiState.update { it.copy(updateState = UpdateState.Downloading(percent)) }
                     }
                 }

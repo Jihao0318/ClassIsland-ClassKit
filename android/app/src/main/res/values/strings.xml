@@ -221,4 +221,10 @@
     <string name="leave_incomplete">Add a name and pick at least one day first.</string>
     <string name="leave_collapse">Collapse</string>
     <string name="leave_expand">Expand</string>
+    <string name="settings_check_update_now">Check for updates now</string>
+    <string name="settings_check_update_now_summary">Ask the server right away instead of waiting for the next launch</string>
+    <string name="settings_checking_update">Checking…</string>
+    <string name="settings_up_to_date">You are on the latest version</string>
+    <string name="settings_update_found">Version %1$d is available — open Home to install</string>
+    <string name="settings_check_failed">Could not reach the update server</string>
 </resources>

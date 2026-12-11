@@ -1,28 +1,53 @@
 package com.remotebroadcast.ui.util
 
-import android.content.Context
 import com.remotebroadcast.templateApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Request
 
 data class DownloadChannel(val name: String, val url: String)
 
-/** 按设置页选的渠道返回下载地址；没选过就默认 GitHub 直连。 */
-fun downloadChannels(url: String): List<DownloadChannel> {
-    val prefs = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    return when (prefs.getString("download_channel", "github")) {
-        "ghfast" -> listOf(DownloadChannel("ghfast", "https://ghfast.top/$url"))
-        "gh-proxy" -> listOf(DownloadChannel("gh-proxy", "https://gh-proxy.com/$url"))
-        "custom" -> {
-            val custom = prefs.getString("download_channel_custom", "").orEmpty().trim()
-            if (custom.isEmpty()) {
-                listOf(DownloadChannel("GitHub 直连", url))
-            } else {
-                listOf(DownloadChannel("自定义", "${custom.trimEnd('/')}/$url"))
+/** 内置的几条下载线路：直连 + 两个反代。 */
+fun candidateChannels(url: String): List<DownloadChannel> = listOf(
+    DownloadChannel("GitHub", url),
+    DownloadChannel("ghfast", "https://ghfast.top/$url"),
+    DownloadChannel("gh-proxy", "https://gh-proxy.com/$url"),
+)
+
+/**
+ * 谁先应答就用谁：三条线路并发发一个只要 1 字节的请求，先成功的那条赢。
+ * 全部失败或 6 秒没结果就退回直连，别把用户卡在这儿。
+ */
+suspend fun pickFastestChannel(url: String): DownloadChannel = coroutineScope {
+    val candidates = candidateChannels(url)
+    val winner = withTimeoutOrNull(6000) {
+        select<DownloadChannel?> {
+            candidates.forEach { channel ->
+                async(Dispatchers.IO) { if (probe(channel.url)) channel else null }.onAwait { it }
             }
         }
-        else -> listOf(DownloadChannel("GitHub 直连", url))
     }
+    coroutineContext.cancelChildren()
+    winner ?: candidates.first()
 }
+
+/** 探活：能拿到 2xx/206 就算这条线路可用。 */
+private fun probe(url: String): Boolean = runCatching {
+    val client = templateApp.okhttpClient.newBuilder()
+        .cache(null)
+        .callTimeout(java.time.Duration.ofSeconds(4))
+        .build()
+    val request = Request.Builder()
+        .url(url)
+        .header("Range", "bytes=0-0")
+        .header("Cache-Control", "no-store")
+        .build()
+    client.newCall(request).execute().use { it.isSuccessful || it.code == 206 }
+}.getOrDefault(false)
 
 /** 下载 APK 到 cache 目录；onProgress 给 0-100，拿不到长度时退回 -1。 */
 fun downloadApk(url: String, onProgress: (Int) -> Unit): java.io.File {

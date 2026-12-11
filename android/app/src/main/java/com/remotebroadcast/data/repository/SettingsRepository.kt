@@ -21,7 +21,5 @@ interface SettingsRepository {
     var broadcastTriggerMode: Int
     var snapshotAutoRefresh: Boolean
     var broadcastSetupDone: Boolean
-    var hideViewOnlyHint: Boolean
-    var downloadChannel: String
-    var downloadChannelCustom: String
+    var hideViewOnlyHint: Boolean
 }

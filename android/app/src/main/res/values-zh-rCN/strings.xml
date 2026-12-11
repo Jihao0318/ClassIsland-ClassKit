@@ -220,4 +220,10 @@
     <string name="leave_incomplete">请先添加姓名，并至少选一天。</string>
     <string name="leave_collapse">收起</string>
     <string name="leave_expand">展开</string>
+    <string name="settings_check_update_now">立即检测更新</string>
+    <string name="settings_check_update_now_summary">马上到线上查一次，不用等下次启动</string>
+    <string name="settings_checking_update">正在检测…</string>
+    <string name="settings_up_to_date">已经是最新版本</string>
+    <string name="settings_update_found">发现新版本 %1$d，去主页安装</string>
+    <string name="settings_check_failed">连不上更新服务器</string>
 </resources>

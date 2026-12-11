@@ -59,7 +59,6 @@ import com.remotebroadcast.ui.screen.status.ServerStatusDetails
 import com.remotebroadcast.ui.screen.status.ServerStatusUiState
 import com.remotebroadcast.ui.theme.LocalEnableBlur
 import com.remotebroadcast.ui.util.BlurredBar
-import com.remotebroadcast.ui.util.downloadChannels
 import com.remotebroadcast.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card

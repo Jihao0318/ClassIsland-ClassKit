@@ -143,6 +143,4 @@ private class MemorySettingsRepository : SettingsRepository {
     override var snapshotAutoRefresh = defaults.snapshotAutoRefresh
     override var broadcastSetupDone = false
     override var hideViewOnlyHint = false
-    override var downloadChannel = ""
-    override var downloadChannelCustom = ""
 }
