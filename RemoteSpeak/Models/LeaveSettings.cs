@@ -61,13 +61,13 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _toastScale = 160;
 
-    /// <summary>0 = 跟随岛上（主窗口）样式，1 = 白色亚克力。</summary>
-    [ObservableProperty]
-    private int _toastStyle = 1;
-
     /// <summary>提示窗是否用亚克力磨砂；关掉就是不透明窗。</summary>
     [ObservableProperty]
     private bool _toastAcrylic = true;
+
+    /// <summary>「我知道了」出现后先灰几秒才能点，这段时间强制看。</summary>
+    [ObservableProperty]
+    private int _toastAckDelaySeconds = 10;
 
 
     /// <summary>估算请假正文停留时长用的语速（字/秒），和远程喊话那套分开。</summary>
@@ -103,7 +103,7 @@ public partial class LeaveSettings : ObservableObject
         MaxDurationSeconds = Math.Clamp(MaxDurationSeconds, 5, 600);
         ToastSeconds = Math.Clamp(ToastSeconds, 3, 600);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
-        ToastStyle = ToastStyle is 0 or 1 ? ToastStyle : 1;
+        ToastAckDelaySeconds = Math.Clamp(ToastAckDelaySeconds, 0, 600);
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();
     }
 }
