@@ -50,23 +50,17 @@ public partial class LeaveSettings : ObservableObject
 
     /// <summary>提示窗停留多少秒后自动收起。</summary>
     [ObservableProperty]
-    private int _toastSeconds = 8;
+    private int _toastSeconds = 45;
 
     /// <summary>提示窗标题。</summary>
     [ObservableProperty]
     private string _toastTitle = "今日请假";
 
-    /// <summary>提示窗是否用亚克力磨砂；关掉就是不透明窗。</summary>
-    [ObservableProperty]
-    private bool _toastAcrylic = true;
 
     /// <summary>提示窗显示比例（百分比），100 = 宽 380。</summary>
     [ObservableProperty]
     private int _toastScale = 160;
 
-    /// <summary>0 = 跟随岛上（主窗口）样式，1 = 白色亚克力。</summary>
-    [ObservableProperty]
-    private int _toastStyle;
 
     /// <summary>估算请假正文停留时长用的语速（字/秒），和远程喊话那套分开。</summary>
     [ObservableProperty]
@@ -76,9 +70,9 @@ public partial class LeaveSettings : ObservableObject
     [ObservableProperty]
     private int _maxDurationSeconds = 120;
 
-    /// <summary>上课前多少分钟开始显示完整名单；上课后只显示姓氏。</summary>
+    /// <summary>提示窗弹出后多少秒才出现「我知道了」，这段时间强制看。</summary>
     [ObservableProperty]
-    private int _fullBeforeClassMinutes = 3;
+    private int _toastAckDelaySeconds = 15;
 
     /// <summary>按字数估算正文该停留多久，跟远程喊话那套算法一致，但参数是自己的。</summary>
     public TimeSpan EstimateOverlayDuration(string text, int times = 1)
@@ -101,12 +95,11 @@ public partial class LeaveSettings : ObservableObject
         MaxNames = Math.Clamp(MaxNames, 1, 20);
         AnnounceTimes = Math.Clamp(AnnounceTimes, 1, 5);
         NoonBoundaryHour = NoonBoundaryHour is >= 0 and <= 23 ? NoonBoundaryHour : 12;
-        FullBeforeClassMinutes = Math.Clamp(FullBeforeClassMinutes, 0, 60);
         WordsPerSecond = WordsPerSecond is > 0.5 and < 50 ? WordsPerSecond : 4.5;
         MaxDurationSeconds = Math.Clamp(MaxDurationSeconds, 5, 600);
         ToastSeconds = Math.Clamp(ToastSeconds, 3, 600);
         ToastScale = Math.Clamp(ToastScale, 60, 250);
-        ToastStyle = ToastStyle is 0 or 1 ? ToastStyle : 0;
+        ToastAckDelaySeconds = Math.Clamp(ToastAckDelaySeconds, 0, 600);
         ToastTitle = string.IsNullOrWhiteSpace(ToastTitle) ? "今日请假" : ToastTitle.Trim();
     }
 }

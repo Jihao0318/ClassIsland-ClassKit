@@ -23,7 +23,6 @@
     <Compile Include="..\RemoteSpeak\Models\LeaveSettings.cs" />
     <Compile Include="..\RemoteSpeak\Services\LeaveRequest.cs" />
     <Compile Include="..\RemoteSpeak\Services\LeaveAnnouncePolicy.cs" />
-    <Compile Include="..\RemoteSpeak\Services\LeaveDisplayPolicy.cs" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
   </ItemGroup>
 </Project>

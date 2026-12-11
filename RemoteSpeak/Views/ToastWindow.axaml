@@ -8,6 +8,7 @@
     MaxHeight="360"
     CanResize="False"
     ShowInTaskbar="False"
+    ShowActivated="False"
     Topmost="True"
     WindowStartupLocation="Manual"
     ExtendClientAreaToDecorationsHint="True"
