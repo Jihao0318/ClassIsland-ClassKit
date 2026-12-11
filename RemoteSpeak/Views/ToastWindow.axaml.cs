@@ -97,13 +97,19 @@ public partial class ToastWindow : Window
         CloseButton.FontSize = 12 * scale;
         RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
 
-        // 按钮尺寸照 WinUI 3 的标准按钮：高 32、左右内边距 11、圆角 4、字号跟正文同级，
-        // 再整体乘显示比例，这样它和窗口、和名单是一个尺度。
-        AckButton.FontSize = 14 * scale;    // 和名单正文同字号
+        // 动作栏的留白也要乘比例，否则窗口放大后这条线会挤到名单底下。
+        ActionBar.Margin = new Thickness(0, 24 * scale, 0, 0);
+        ActionBar.Padding = new Thickness(0, 14 * scale, 0, 0);
+
+        // 按钮比正文小一档、不加粗：有底色再加粗会抢戏。
+        AckButton.FontSize = 13 * scale;
+        AckButton.FontWeight = FontWeight.Normal;
         AckButton.Padding = new Thickness(11 * scale, 5 * scale, 11 * scale, 5 * scale);
         AckButton.MinHeight = 32 * scale;
         AckButton.CornerRadius = new CornerRadius(4 * scale);
+
         AckHintText.FontSize = 12 * scale;
+        AckHintText.Margin = new Thickness(0, 0, 12 * scale, 0);
         RootBorder.BorderThickness = new Thickness(1);
         RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
 

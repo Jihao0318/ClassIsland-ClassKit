@@ -65,16 +65,12 @@
             <Border x:Name="ActionBar"
                     Grid.Row="2"
                     IsVisible="False"
-                    Margin="0,14,0,0"
-                    Padding="0,12,0,0"
                     BorderThickness="0,1,0,0"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock x:Name="AckHintText"
                                Grid.Column="0"
                                VerticalAlignment="Center"
-                               Margin="0,0,12,0"
-                               FontSize="12"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
@@ -83,7 +79,6 @@
                             Content="我知道了"
                             HorizontalContentAlignment="Center"
                             VerticalContentAlignment="Center"
-                            FontWeight="SemiBold"
                             BorderThickness="0"
                             Background="{DynamicResource AccentFillColorDefaultBrush}"
                             Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
