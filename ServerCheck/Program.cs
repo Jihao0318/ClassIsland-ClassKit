@@ -2,6 +2,8 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using RemoteSpeak.Core;
+using RemoteSpeak.Models;
 using RemoteSpeak.Services;
 
 var passed = 0;
@@ -19,6 +21,14 @@ void Check(string name, bool ok, string? detail = null)
 {
     if (ok) { passed++; Console.WriteLine($"PASS  {name}"); }
     else { failed++; Console.WriteLine($"FAIL  {name}  {detail}"); }
+}
+
+if (args.Contains("--usb"))
+{
+    UsbChecks();
+    Console.WriteLine();
+    Console.WriteLine($"passed={passed} failed={failed}");
+    return failed == 0 ? 0 : 1;
 }
 
 // 只跑请假相关的断言：本机 HttpListener 绑不上时，存储层照样能验
@@ -850,3 +860,82 @@ Directory.Delete(tmpDir, true);
 Console.WriteLine();
 Console.WriteLine($"passed={passed} failed={failed}");
 return failed == 0 ? 0 : 1;
+
+// ---------- U 盘弹出（原 EjectUsb 的纯逻辑断言） ----------
+void UsbChecks()
+{
+    TimeSpan T(int h, int m) => new(h, m, 0);
+    var gap = TimeSpan.FromMinutes(15);
+    List<LayoutSlot> TwoClasses(int gapMinutes) => new()
+    {
+        new(0, T(8, 0), T(8, 45)),
+        new(1, T(8, 45), T(8, 45 + gapMinutes)),
+        new(0, T(8, 45 + gapMinutes), T(9, 30 + gapMinutes)),
+    };
+
+    Check("U盘·同科目+短课间=连堂", ConsecutiveClassLogic.IsMidConsecutiveClass(
+        TwoClasses(10), new[] { "数学", "数学" }, T(8, 50), gap));
+    Check("U盘·同科目+午休不算连堂", !ConsecutiveClassLogic.IsMidConsecutiveClass(
+        TwoClasses(60), new[] { "数学", "数学" }, T(9, 0), gap));
+    Check("U盘·不同科目不算连堂", !ConsecutiveClassLogic.IsMidConsecutiveClass(
+        TwoClasses(10), new[] { "数学", "英语" }, T(8, 50), gap));
+    Check("U盘·放学后没有下一节", !ConsecutiveClassLogic.IsMidConsecutiveClass(
+        new List<LayoutSlot> { new(0, T(8, 0), T(8, 45)) }, new[] { "数学" }, T(9, 0), gap));
+    Check("U盘·科目名为空不跳过", !ConsecutiveClassLogic.IsMidConsecutiveClass(
+        TwoClasses(10), new string?[] { null, null }, T(8, 50), gap));
+    Check("U盘·下一节已开始仍能识别", ConsecutiveClassLogic.IsMidConsecutiveClass(
+        TwoClasses(10), new[] { "数学", "数学" }, T(8, 58), gap));
+    Check("U盘·三节连堂第 2/3 节之间也算", ConsecutiveClassLogic.IsMidConsecutiveClass(
+        new List<LayoutSlot>
+        {
+            new(0, T(8, 0), T(8, 45)),
+            new(1, T(8, 45), T(8, 55)),
+            new(0, T(8, 55), T(9, 40)),
+            new(1, T(9, 40), T(9, 50)),
+            new(0, T(9, 50), T(10, 35)),
+        }, new[] { "数学", "数学", "数学" }, T(9, 45), gap));
+
+    Check("U盘·模板为空用默认文案",
+        EjectNotice.Success("", new[] { "F:" }) == EjectNotice.DefaultTemplate
+        && EjectNotice.Success(null, new[] { "F:" }) == EjectNotice.DefaultTemplate
+        && EjectNotice.Success("   ", new[] { "F:" }) == EjectNotice.DefaultTemplate);
+    Check("U盘·{盘符} 替换", EjectNotice.Success("{盘符} 已弹出", new[] { "F:" }) == "F: 已弹出"
+        && EjectNotice.Success("{盘符} 已弹出", new[] { "F:", "G:" }) == "F:、G: 已弹出");
+    Check("U盘·{数量} 替换", EjectNotice.Success("已弹出 {数量} 个盘", new[] { "F:", "G:" }) == "已弹出 2 个盘");
+    Check("U盘·没有盘符退化成 U盘", EjectNotice.Success("{盘符} 已弹出", Array.Empty<string>()) == "U盘 已弹出");
+    Check("U盘·模板首尾空白去掉", EjectNotice.Success("  可以拔了  ", new[] { "F:" }) == "可以拔了");
+    Check("U盘·失败正文带盘符和原因", EjectNotice.Failure(new[]
+    {
+        new EjectResult("F:", "U盘", false, "有文件正在使用"),
+        new EjectResult("G:", "", false, "设备不支持弹出"),
+    }) == "F:：有文件正在使用；G:：设备不支持弹出");
+    Check("U盘·失败原因空时兜底", EjectNotice.Failure(new[] { new EjectResult("F:", "", false, "") }) == "F:：未知原因");
+    Check("U盘·没有失败结果返回空串", EjectNotice.Failure(Array.Empty<EjectResult>()) == "");
+
+    var defaults = new UsbEjectSettings();
+    Check("U盘·默认每节课都弹", !defaults.SkipConsecutiveClass);
+    Check("U盘·默认用 Windows 通知", defaults.NotificationMode == NotificationMode.Windows);
+    Check("U盘·默认开启且延迟 3 秒", defaults.Enabled && defaults.DelaySeconds == 3);
+
+    defaults.NotificationModeIndex = (int)NotificationMode.None;
+    Check("U盘·不提示时收起文字", !defaults.IsNotificationEnabled && !defaults.IsWindowsNotification);
+    defaults.NotificationModeIndex = (int)NotificationMode.ClassIsland;
+    Check("U盘·ClassIsland 提醒模式", defaults.IsNotificationEnabled && !defaults.IsWindowsNotification);
+    defaults.NotificationModeIndex = (int)NotificationMode.Toast;
+    Check("U盘·右下角提示窗模式", defaults.IsNotificationEnabled && !defaults.IsWindowsNotification);
+    defaults.NotificationModeIndex = (int)NotificationMode.Windows;
+    Check("U盘·Windows 通知模式", defaults.IsNotificationEnabled && defaults.IsWindowsNotification);
+
+    // 设置对象的钳制
+    var s = new Settings();
+    s.Usb.DelaySeconds = 999;
+    s.Usb.BreakGapThresholdMinutes = -5;
+    s.Usb.DriveLetter = 'x';
+    s.FixUp();
+    Check("U盘·延迟钳到 60 秒", s.Usb.DelaySeconds == 60, s.Usb.DelaySeconds.ToString());
+    Check("U盘·阈值钳到 0 分钟", s.Usb.BreakGapThresholdMinutes == 0);
+    Check("U盘·盘符大写", s.Usb.DriveLetter == 'X');
+
+    Directory.Delete(tmpDir, true);
+}
+

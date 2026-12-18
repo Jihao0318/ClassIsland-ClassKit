@@ -11,7 +11,7 @@
     <RootNamespace>RemoteSpeak</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>1.4.0.0</Version>
+    <Version>1.5.0.0</Version>
     <CreateCipx>true</CreateCipx>
     <!-- SDK 的 targets 会把这个属性覆盖成 true 再调用 pwsh 生成 MD5；
          本地和 CI 构建请显式传 -p:GenerateHashSummary=false，光写在这里不生效 -->
@@ -26,6 +26,12 @@
     <PackageReference Include="ClassIsland.PluginSdk" Version="$(ClassIslandPluginSdkVersion)">
       <ExcludeAssets>runtime; native</ExcludeAssets>
     </PackageReference>
+    <!-- U 盘弹出后的 Windows 通知：用宿主的桌面通知服务，宿主已带这份程序集 -->
+    <PackageReference Include="ClassIsland.Platforms.Abstractions" Version="$(ClassIslandPluginSdkVersion)">
+      <ExcludeAssets>runtime; native</ExcludeAssets>
+    </PackageReference>
+    <!-- WMI 卷插拔事件监听（只用来写日志） -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

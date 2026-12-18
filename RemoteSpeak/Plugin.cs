@@ -6,6 +6,7 @@ using ClassIsland.Core.Extensions.Registry;
 using ClassIsland.Shared.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RemoteSpeak.Actions;
 using RemoteSpeak.Models;
 using RemoteSpeak.Services;
 using RemoteSpeak.Views.Components;
@@ -34,6 +35,8 @@ public class Plugin : PluginBase
         Settings = ConfigureFileHelper.LoadConfig<Settings>(ConfigPath);
         Settings.FixUp();
         Settings.PropertyChanged += (_, _) => SaveSettings();
+        // U 盘那组设置是嵌套对象，它自己的属性变化不会冒泡到 Settings。
+        Settings.Usb.PropertyChanged += (_, _) => SaveSettings();
 
         // Token 列表内部的变化不会触发 Settings.PropertyChanged，
         // 集合增删和每条的权限/统计变化都要自己接住再落盘。
@@ -92,9 +95,17 @@ public class Plugin : PluginBase
         // 提供方先注册：宿主按注册顺序实例化 hosted service，这样服务起监听时提供方已就绪。
         services.AddSingleton<LeaveAnnounceState>();
 
+        services.AddSingleton<UsbLogService>();
+        services.AddSingleton<UsbWatcher>();
+        services.AddSingleton<UsbNotifyService>();
+
         services.AddNotificationProvider<RemoteSpeakProvider>();
         services.AddNotificationProvider<LeaveNotificationProvider>();
+        services.AddNotificationProvider<UsbEjectNotificationProvider>();
         services.AddHostedService<RemoteSpeakHostService>();
+        services.AddHostedService<UsbEjectService>();
+
+        services.AddAction<EjectRemovableAction>();
 
         services.AddComponent<LeaveComponent>();
 
@@ -102,6 +113,7 @@ public class Plugin : PluginBase
         services.AddSettingsPageGroup("seewo.remotespeak.group", "\uE4D0", "班级管理");
         services.AddSettingsPage<SpeakSettingsPage>();
         services.AddSettingsPage<LeaveSettingsPage>();
+        services.AddSettingsPage<UsbSettingsPage>();
         services.AddSettingsPage<RemoteSpeakSettingsPage>();
     }
 }

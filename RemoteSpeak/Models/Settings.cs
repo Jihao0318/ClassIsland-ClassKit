@@ -74,6 +74,10 @@ public partial class Settings : ObservableObject
     [ObservableProperty]
     private LeaveSettings _leave = new();
 
+    /// <summary>U 盘自动弹出（下课弹出）的设置。</summary>
+    [ObservableProperty]
+    private UsbEjectSettings _usb = new();
+
     private static readonly int[] SnapshotResolutions = [360, 720, 1080];
 
     /// <summary>NumberBox 被清空时会被绑成 0，这里挡回去，免得服务起在无效端口上。</summary>
@@ -135,6 +139,12 @@ public partial class Settings : ObservableObject
         SpeakToastSeconds = Math.Clamp(SpeakToastSeconds, 3, 600);
         Leave ??= new LeaveSettings();
         Leave.FixUp();
+        Usb ??= new UsbEjectSettings();
+        Usb.DelaySeconds = Math.Clamp(Usb.DelaySeconds, 0, 60);
+        Usb.BreakGapThresholdMinutes = Math.Clamp(Usb.BreakGapThresholdMinutes, 0, 180);
+        Usb.BroadcastSignalName = Usb.BroadcastSignalName?.Trim() ?? "";
+        Usb.NotificationText = Usb.NotificationText?.Trim() ?? "";
+        Usb.DriveLetter = char.IsLetter(Usb.DriveLetter) ? char.ToUpperInvariant(Usb.DriveLetter) : 'F';
     }
 
     /// <summary>

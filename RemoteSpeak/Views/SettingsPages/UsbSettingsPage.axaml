@@ -1,0 +1,176 @@
+<ci:SettingsPageBase
+    x:Class="RemoteSpeak.Views.SettingsPages.UsbSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:core="clr-namespace:ClassIsland.Core.Controls;assembly=ClassIsland.Core"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+    xmlns:local="clr-namespace:RemoteSpeak.Views.SettingsPages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DataContext="{d:DesignInstance local:UsbSettingsPage}"
+    d:DesignHeight="1200"
+    d:DesignWidth="800"
+    mc:Ignorable="d">
+
+    <ScrollViewer>
+        <StackPanel Classes="settings-container animated-intro">
+
+            <core:IconText Glyph="&#xE0D7;" Text="自动弹出" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE0D7;}"
+                                 Header="启用下课自动弹出 U 盘"
+                                 Description="每节课下课时自动安全弹出可移动磁盘，放学时也会弹一次。"
+                                 IsExpanded="True">
+                <fa:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.Usb.Enabled, Mode=TwoWay}" />
+                </fa:SettingsExpander.Footer>
+
+                <fa:SettingsExpanderItem Content="下课后延迟"
+                                         Description="秒。等老师保存完课件再弹出，避免因文件占用而弹出失败。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <fa:NumberBox Width="140" Minimum="0" Maximum="60" SmallChange="1"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Usb.DelaySeconds, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="默认每节课下课都会弹，不区分连堂：连堂中间的课间也会弹出。想只在连堂结束时弹，在下面打开「连堂中间不弹出」。" />
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xE330;" Text="连堂课" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE330;}"
+                                 Header="连堂中间不弹出"
+                                 Description="打开后，相邻两节课科目相同时视为连堂，只在最后一节课下课时弹出。">
+                <fa:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.Usb.SkipConsecutiveClass, Mode=TwoWay}" />
+                </fa:SettingsExpander.Footer>
+
+                <fa:SettingsExpanderItem Content="课间超过此长度视为不是连堂"
+                                         Description="分钟。用于排除午休等长课间前后的同科目课程。"
+                                         IsVisible="{Binding Settings.Usb.SkipConsecutiveClass}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <fa:NumberBox Width="140" Minimum="0" Maximum="180" SmallChange="5"
+                                      SpinButtonPlacementMode="Inline"
+                                      Value="{Binding Settings.Usb.BreakGapThresholdMinutes, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xE957;" Text="弹出范围" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE957;}"
+                                 Header="弹出哪些磁盘"
+                                 Description="默认弹出所有可移动卷与 USB 总线上的卷。">
+                <fa:SettingsExpanderItem Content="范围">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ComboBox Width="180" SelectedIndex="{Binding Settings.Usb.DriveModeIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="所有可移动卷" />
+                            <ComboBoxItem Content="仅指定盘符" />
+                        </ComboBox>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="指定盘符"
+                                         IsVisible="{Binding Settings.Usb.IsFixedLetterMode}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Width="80" MaxLength="1" HorizontalContentAlignment="Center"
+                                 Text="{Binding Settings.Usb.DriveLetterText, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xE7E7;" Text="弹出后提示" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE7E7;}"
+                                 Header="弹出后的提示"
+                                 Description="弹出成功或失败后提示一下，避免不知道该不该拔盘。">
+                <fa:SettingsExpanderItem Content="提示方式"
+                                         Description="Windows 通知是系统右下角的 Toast；右下角提示窗是插件自己的白色亚克力窗口，8 秒后自动收起。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ComboBox Width="180" SelectedIndex="{Binding Settings.Usb.NotificationModeIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="不提示" />
+                            <ComboBoxItem Content="ClassIsland 提醒" />
+                            <ComboBoxItem Content="Windows 通知" />
+                            <ComboBoxItem Content="右下角提示窗" />
+                        </ComboBox>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="提示文字"
+                                         Description="支持 {盘符} 和 {数量} 两个占位符，留空用默认文案。"
+                                         IsVisible="{Binding Settings.Usb.IsNotificationEnabled}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Width="240" Watermark="U盘已安全弹出，可以拔下。"
+                                 Text="{Binding Settings.Usb.NotificationText, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="发送测试提示"
+                            Click="ButtonTestNotify_OnClick"
+                            IsEnabled="{Binding Settings.Usb.IsNotificationEnabled}" />
+                </StackPanel>
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xEB70;" Text="广播信号" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xEB70;}"
+                                 Header="弹出成功后广播信号"
+                                 Description="在自动化里用「收到信号时」触发器接收这个信号，即可自行接通知等后续动作。留空则不广播。">
+                <fa:SettingsExpanderItem Content="信号名">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Width="220" Watermark="U盘已弹出"
+                                 Text="{Binding Settings.Usb.BroadcastSignalName, Mode=TwoWay}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <core:IconText Glyph="&#xE9D9;" Text="运行日志" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE9D9;}"
+                                 Header="U 盘运行日志"
+                                 Description="插入 U 盘、下课判断、弹出结果都会记录在这里，最多保留 50 条，最新在最上面。">
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <Button Content="清空日志" Click="ButtonClearLog_OnClick"
+                            IsEnabled="{Binding Log.HasEntries}" />
+
+                    <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="10"
+                            IsVisible="{Binding Log.HasEntries}">
+                        <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Log.Entries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="64,*" Margin="0,1">
+                                            <TextBlock Text="{Binding TimeText}"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                       VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Message}"
+                                                       TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBlock Text="暂无记录：插拔一次 U 盘，或者等一次下课，就会有内容。"
+                               FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               IsVisible="{Binding !Log.HasEntries}" />
+
+                    <TextBlock Text="所有动作同时写入 ClassIsland 日志，前缀 [班级管理·U盘]。"
+                               FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </fa:SettingsExpander>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</ci:SettingsPageBase>

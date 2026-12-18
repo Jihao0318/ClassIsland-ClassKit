@@ -21,6 +21,12 @@
     <Compile Include="..\RemoteSpeak\Models\ApiToken.cs" />
     <Compile Include="..\RemoteSpeak\Models\SpeakOptions.cs" />
     <Compile Include="..\RemoteSpeak\Models\LeaveSettings.cs" />
+    <Compile Include="..\RemoteSpeak\Models\UsbEjectSettings.cs" />
+    <Compile Include="..\RemoteSpeak\Core\LayoutSlot.cs" />
+    <Compile Include="..\RemoteSpeak\Core\EjectResult.cs" />
+    <Compile Include="..\RemoteSpeak\Core\EjectNotice.cs" />
+    <Compile Include="..\RemoteSpeak\Core\ConsecutiveClassLogic.cs" />
+    <Compile Include="..\RemoteSpeak\Core\RemovableDriveEjector.cs" />
     <Compile Include="..\RemoteSpeak\Services\LeaveRequest.cs" />
     <Compile Include="..\RemoteSpeak\Services\LeaveAnnouncePolicy.cs" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />

@@ -1,7 +1,7 @@
 id: seewo.remotespeak
 name: 班级管理
-description: 给 ClassIsland 装上请假名单、远程喊话和摄像头取景。
+description: 班级管理：请假名单、远程喊话、摄像头取景，还有下课自动安全弹出 U 盘。
 entranceAssembly: "RemoteSpeak.dll"
 apiVersion: 2.0.0.0
-version: 1.4.0.0
+version: 1.5.0.0
 author: seewo
