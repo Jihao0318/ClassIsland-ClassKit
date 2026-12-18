@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RemoteSpeak.Models;
 using RemoteSpeak.Services;
+using RemoteSpeak.Views.Components;
 using RemoteSpeak.Views.SettingsPages;
 
 namespace RemoteSpeak;
@@ -77,16 +78,30 @@ public class Plugin : PluginBase
         var log = new RequestLog(LogPath);
         log.Load();
 
+        // 请假数据单独一个文件：名单和记录每天在变，跟 settings.json 的保存链路分开更清楚
+        var leaveStore = new LeaveStore(Path.Combine(PluginConfigFolder, "leaves.json"));
+        leaveStore.Load();
+
         services.AddSingleton(Settings);
         services.AddSingleton(log);
+        services.AddSingleton(leaveStore);
         services.AddSingleton<CameraSnapshotter>();
         // 提醒提供方只注册为 IHostedService，具体类型拿不到，用这个单例把实例递出来。
         services.AddSingleton<SpeakState>();
 
         // 提供方先注册：宿主按注册顺序实例化 hosted service，这样服务起监听时提供方已就绪。
+        services.AddSingleton<LeaveAnnounceState>();
+
         services.AddNotificationProvider<RemoteSpeakProvider>();
+        services.AddNotificationProvider<LeaveNotificationProvider>();
         services.AddHostedService<RemoteSpeakHostService>();
 
+        services.AddComponent<LeaveComponent>();
+
+        // 分组里的顺序就是注册顺序：远程喊话 → 请假名单 → 服务（服务放最下面）
+        services.AddSettingsPageGroup("seewo.remotespeak.group", "\uE4D0", "班级管理");
+        services.AddSettingsPage<SpeakSettingsPage>();
+        services.AddSettingsPage<LeaveSettingsPage>();
         services.AddSettingsPage<RemoteSpeakSettingsPage>();
     }
 }

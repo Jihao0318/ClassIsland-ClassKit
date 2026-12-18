@@ -10,6 +10,9 @@
 | `GET` | `/permissions` | 查当前 Token 有哪些权限 |
 | `POST` | `/speak` | 播报 |
 | `GET` | `/snapshot` | 取一帧本机摄像头画面（JPEG），默认关闭 |
+| `GET` | `/leave` | 查一段日期的请假名单 |
+| `POST` | `/leave` | 一次写入一批人 × 一批天 |
+| `DELETE` | `/leave` | 删掉一个人一天的请假 |
 | `OPTIONS` | 任意 | CORS 预检，返回 `204` |
 
 ## 请求体
@@ -38,6 +41,7 @@
 | 通知 | 能用 `POST /speak` 弹出提醒 |
 | 朗读 | 朗读正文；关掉后 `POST /speak` 只弹提醒、不出声 |
 | 取景 | 能用 `GET /snapshot` |
+| 考勤 | 能用 `GET/POST/DELETE /leave` 查、写、删请假 |
 
 请求带上那条 Token 的值：
 
@@ -53,7 +57,7 @@ X-Token: 你的Token
 `GET /permissions` 用同样的 `X-Token` 查当前 Token 的能力：
 
 ```json
-{ "ok": true, "name": "互动页", "notify": true, "speak": false, "snapshot": false }
+{ "ok": true, "name": "互动页", "notify": true, "speak": false, "snapshot": false, "leave": true }
 ```
 
 Token 只做本机防误触，不是安全边界——服务本身只监听环回地址。设置页会显示每条 Token 的今日播报次数、取景次数和最后使用时间。
@@ -78,6 +82,60 @@ X-Token: 你的Token          （设置了 Token 才需要）
 **这个接口不写硬盘**：JPEG 在内存里编好后直接写进响应流，插件侧没有临时文件、没有缓存目录，也不会留下任何副本。唯一落盘的是设置页的「试拍一张」，固定覆盖同一张 `%TEMP%\RemoteSpeak 试拍.jpg`。
 
 > 取景期间画面不会有任何屏上提示，宿主的摄像头指示灯该亮还是会亮。要不要在网页那边标一句「本教室画面已接入」，由调用方决定。
+
+## 请假 `GET/POST/DELETE /leave`
+
+请假按「一个人 + 一天 + 一个时段 + 一个原因」存。写入是一次批量提交，不用先把整周拉下来改完再交回。
+
+### 读 `GET /leave?from=2026-11-24&to=2026-11-30`
+
+- 两个参数都不给：默认本周一到周日
+- 只给一个：`400`
+- 一次最多 31 天
+
+```json
+{
+  "ok": true,
+  "from": "2026-11-24",
+  "to": "2026-11-30",
+  "today": "2026-11-28",
+  "items": [
+    { "name": "张三", "date": "2026-11-27", "period": "full", "reason": "sick" }
+  ]
+}
+```
+
+- `period`：`full` / `am` / `pm`
+- `reason`：`sick`（病假）/ `personal`（事假）/ 空字符串
+
+### 写 `POST /leave`
+
+```json
+{
+  "names": ["张三", "李四"],
+  "dates": ["2026-11-27", "2026-11-28"],
+  "period": "full",
+  "reason": "sick"
+}
+```
+
+- 一次请求 = 人名 × 日期 × 同一个时段和原因
+- `names` 去重、每项 ≤ 20 字、最多 50 人；`dates` 去重、最多 31 天
+- 一共最多 200 条（人名数 × 天数）
+- `period` 缺省 `full`，`reason` 缺省空
+- 成功回 `200 {"ok":true,"count":4}`
+
+### 删 `DELETE /leave`
+
+```json
+{ "name": "张三", "date": "2026-11-27" }
+```
+
+- 有这条记录：`200 {"ok":true}`
+- 没有：`404`
+
+> [!note]
+> 不再用 PUT 整体替换：批量写入 + 单条删除已经覆盖所有操作，也避免两个人同时改同一周时互相覆盖。
 
 ## 状态码
 
@@ -145,7 +203,7 @@ if (shot.ok) document.querySelector("#cam").src = URL.createObjectURL(await shot
 
 ```
 Access-Control-Allow-Origin: *
-Access-Control-Allow-Methods: POST, GET, OPTIONS
+Access-Control-Allow-Methods: POST, GET, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, X-Token
 Access-Control-Max-Age: 600
 ```

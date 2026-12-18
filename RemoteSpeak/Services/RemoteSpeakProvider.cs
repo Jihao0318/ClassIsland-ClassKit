@@ -5,6 +5,7 @@ using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Models.Notification;
 using ClassIsland.Shared;
 using RemoteSpeak.Models;
+using RemoteSpeak.Views;
 
 namespace RemoteSpeak.Services;
 
@@ -21,6 +22,8 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
 {
     private readonly object _sync = new();
     private readonly List<NotificationRequest> _outstanding = [];
+
+    private ToastWindow? _toast;
     private readonly Settings _settings;
 
     public RemoteSpeakProvider(SpeakState state, Settings settings)
@@ -37,6 +40,11 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
     public async Task SpeakAsync(string text, int? apiRepeat, SpeakOptions options)
     {
         var times = SpeakRequest.ResolveRepeat(apiRepeat, _settings.RepeatTimes);
+        // 全局关了语音就一律按「只通知」走：提醒和右下角窗口照旧，不出声。
+        if (!_settings.SpeakSpeechEnabled)
+        {
+            options = options with { NotifyOnly = true };
+        }
         // 发送要落到宿主的 UI 线程上：ShowNotification 往下会碰提醒窗口的控件，
         // 在线程池上调偶尔能过，偶尔就是跨线程异常，没必要赌。
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -46,6 +54,17 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
             var request = BuildRequest(text, times, options);
             Track(request);
             ShowNotification(request);
+
+            // 右下角提示窗：和中间的提醒并存，开关关掉就只发提醒。
+            if (_settings.SpeakToastEnabled)
+            {
+                var title = string.IsNullOrWhiteSpace(options.TokenName)
+                    ? _settings.MaskText
+                    : $"{_settings.MaskText} {options.TokenName}";
+                _toast?.Close();
+                _toast = new ToastWindow(title, text, _settings.Leave, _settings.SpeakToastSeconds);
+                _toast.Show();
+            }
         });
     }
 
@@ -106,6 +125,10 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
             ? _settings.MaskText
             : $"{_settings.MaskText} {options.TokenName}";
 
+        // 先念喊话人，再念内容：教室里的人看不见画面，不知道是谁在喊就不会当回事。
+        // 遮罩段和正文段的语音是先后入队的，中间隔一个句号给 TTS 一个停顿。
+        var speakSpeaker = !options.NotifyOnly && !string.IsNullOrWhiteSpace(options.TokenName);
+
         return new NotificationRequest
         {
             MaskContent = NotificationContent.CreateTwoIconsMask(
@@ -114,8 +137,8 @@ public sealed class RemoteSpeakProvider : NotificationProviderBase
                 factory: content =>
                 {
                     content.Duration = TimeSpan.FromSeconds(_settings.MaskDurationSeconds);
-                    // 朗读交给正文那一段，两段都开会把同一句话念两遍。
-                    content.IsSpeechEnabled = false;
+                    content.IsSpeechEnabled = speakSpeaker;
+                    content.SpeechContent = speakSpeaker ? $"{options.TokenName.Trim()}。" : string.Empty;
                 }),
             OverlayContent = BuildOverlay(text, times, options.NotifyOnly)
         };
