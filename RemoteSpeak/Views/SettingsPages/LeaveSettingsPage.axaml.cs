@@ -522,6 +522,10 @@ public partial class LeaveSettingsPage : SettingsPageBase
         var today = Today();
         var monday = MondayOf(today).AddDays(_tableWeekOffset * 7);
 
+        // 今天以前的列不再显示：都已经过去了，留着只是噪音。下一周照常整周。
+        var start = _tableWeekOffset == 0 ? DayIndex(today) : 0;
+        var columns = 7 - start;
+
         PrevWeekButton.IsEnabled = _tableWeekOffset > 0;
         NextWeekButton.IsEnabled = _tableWeekOffset < 1;
 
@@ -535,13 +539,13 @@ public partial class LeaveSettingsPage : SettingsPageBase
         LeaveGrid.RowDefinitions.Clear();
 
         LeaveGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(160)));
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < columns; i++)
         {
             LeaveGrid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
         }
 
         var names = new SortedSet<string>(StringComparer.Ordinal);
-        for (var i = 0; i < 7; i++)
+        for (var i = start; i < 7; i++)
         {
             foreach (var record in Store.ForDate(monday.AddDays(i)))
             {
@@ -566,10 +570,10 @@ public partial class LeaveSettingsPage : SettingsPageBase
             },
         }, 0, 0));
 
-        for (var i = 0; i < 7; i++)
+        for (var i = start; i < 7; i++)
         {
             var date = monday.AddDays(i);
-            LeaveGrid.Children.Add(Place(BuildHeaderCell(date, date == today), 0, i + 1));
+            LeaveGrid.Children.Add(Place(BuildHeaderCell(date, date == today), 0, i - start + 1));
         }
 
         var row = 1;
@@ -587,12 +591,12 @@ public partial class LeaveSettingsPage : SettingsPageBase
                 TextTrimming = TextTrimming.CharacterEllipsis,
             }, row, 0));
 
-            for (var i = 0; i < 7; i++)
+            for (var i = start; i < 7; i++)
             {
                 var date = monday.AddDays(i);
                 var record = Store.ForDate(date)
                     .FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
-                LeaveGrid.Children.Add(Place(BuildCell(record, date == today), row, i + 1));
+                LeaveGrid.Children.Add(Place(BuildCell(record, date == today), row, i - start + 1));
             }
 
             row++;

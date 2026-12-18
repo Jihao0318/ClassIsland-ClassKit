@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import com.remotebroadcast.data.remote.BroadcastApi
 import com.remotebroadcast.ui.LocalMainPagerState
+import com.remotebroadcast.ui.viewmodel.MainPagerConfig
 import com.remotebroadcast.ui.viewmodel.BroadcastViewModel
 
 @Composable
@@ -69,7 +70,7 @@ fun BroadcastPager(
         focusRequester = focusRequester,
         onOpenSettings = {
             mainPagerState.requestSettingsEdit("url")
-            mainPagerState.animateToPage(2)
+            mainPagerState.animateToPage(MainPagerConfig.PAGE_SETTINGS)
         },
     )
 

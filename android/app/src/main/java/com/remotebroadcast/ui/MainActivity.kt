@@ -57,6 +57,7 @@ import com.remotebroadcast.ui.screen.broadcast.BroadcastPager
 import com.remotebroadcast.ui.screen.onboarding.OnboardingScreen
 import com.remotebroadcast.ui.screen.colorpalette.ColorPaletteScreen
 import com.remotebroadcast.ui.screen.home.HomePager
+import com.remotebroadcast.ui.screen.leave.LeavePager
 import com.remotebroadcast.ui.screen.settings.SettingPager
 import com.remotebroadcast.ui.screen.status.ServerStatusScreen
 import com.remotebroadcast.ui.theme.TemplateTheme
@@ -248,7 +249,8 @@ fun MainScreen(
                     when (page) {
                         0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
                         1 -> if (isCurrentPage || contentReady) BroadcastPager(bottomInnerPadding, isCurrentPage)
-                        2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                        2 -> if (isCurrentPage || contentReady) LeavePager(bottomInnerPadding, isCurrentPage)
+                        3 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
                     }
                 }
             }

@@ -16,11 +16,13 @@ private const val ENDPOINT_HEALTH = "health"
 private const val ENDPOINT_PERMISSIONS = "permissions"
 private const val ENDPOINT_SPEAK = "speak"
 private const val ENDPOINT_SNAPSHOT = "snapshot"
+private const val ENDPOINT_LEAVE = "leave"
 
 enum class BroadcastFailure {
     INVALID_URL,
     UNAUTHORIZED,
     CAMERA_UNAVAILABLE,
+    NOT_FOUND,
     SERVER_ERROR,
     NETWORK,
 }
@@ -36,12 +38,21 @@ sealed interface BroadcastOutcome<out T> {
 
 class SnapshotFrame(val jpeg: ByteArray, val capturedAtMillis: Long)
 
+/** 一条请假：一个人一天。period 是 full/am/pm，reason 是 sick/personal，允许为空。 */
+data class LeaveItem(
+    val name: String,
+    val date: String,
+    val period: String,
+    val reason: String,
+)
+
 /** 这条 Token 能做什么；/permissions 不要求任何权限，Token 有效就回 200。 */
 data class Permissions(
     val name: String = "",
     val notify: Boolean = true,
     val speak: Boolean = true,
     val snapshot: Boolean = true,
+    val leave: Boolean = true,
 ) {
     val canBroadcast: Boolean
         get() = notify || speak
@@ -111,6 +122,7 @@ object BroadcastApi {
 
     fun classifyFailure(httpCode: Int): BroadcastFailure = when (httpCode) {
         401, 403 -> BroadcastFailure.UNAUTHORIZED
+        404 -> BroadcastFailure.NOT_FOUND
         503 -> BroadcastFailure.CAMERA_UNAVAILABLE
         else -> BroadcastFailure.SERVER_ERROR
     }
@@ -144,6 +156,7 @@ object BroadcastApi {
                 notify = json.optBoolean("notify", true),
                 speak = json.optBoolean("speak", true),
                 snapshot = json.optBoolean("snapshot", true),
+                leave = json.optBoolean("leave", true),
             )
         }
 
@@ -156,9 +169,13 @@ object BroadcastApi {
         endpoint: String,
         baseUrl: String,
         token: String,
+        query: List<Pair<String, String>> = emptyList(),
         read: (Response) -> T,
     ): BroadcastOutcome<T> {
-        val url = endpointUrl(baseUrl, endpoint) ?: return BroadcastOutcome.Failed(BroadcastFailure.INVALID_URL)
+        val base = endpointUrl(baseUrl, endpoint) ?: return BroadcastOutcome.Failed(BroadcastFailure.INVALID_URL)
+        val url = if (query.isEmpty()) base else base.newBuilder()
+            .apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
+            .build()
         val request = withToken(
             Request.Builder().url(url).header("Cache-Control", "no-store"),
             token,
@@ -176,6 +193,91 @@ object BroadcastApi {
     private fun uncachedClient(): OkHttpClient =
         templateApp.okhttpClient.newBuilder().cache(null).build()
 
+    // ---------- 请假 ----------
+
+    /** GET /leave 的查询串：两个日期都是 yyyy-MM-dd。 */
+    fun leaveQuery(from: String, to: String): String = "from=$from&to=$to"
+
+    /** POST /leave 的请求体。names 去重、去空白。 */
+    fun addLeaveBody(
+        names: List<String>,
+        dates: List<String>,
+        period: String,
+        reason: String,
+    ): String {
+        val cleanNames = names.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val namesJson = cleanNames.joinToString(",") { jsonString(it) }
+        val datesJson = dates.joinToString(",") { jsonString(it) }
+        return "{\"names\":[$namesJson],\"dates\":[$datesJson]," +
+            "\"period\":\"$period\",\"reason\":\"$reason\"}"
+    }
+
+    /** DELETE /leave 的请求体。 */
+    fun removeLeaveBody(name: String, date: String): String =
+        "{\"name\":${jsonString(name)},\"date\":${jsonString(date)}}"
+
+    fun getLeave(
+        baseUrl: String,
+        token: String,
+        from: String,
+        to: String,
+    ): BroadcastOutcome<List<LeaveItem>> =
+        get(ENDPOINT_LEAVE, baseUrl, token, listOf("from" to from, "to" to to)) { response ->
+            val items = org.json.JSONObject(response.body.string()).optJSONArray("items")
+            buildList {
+                for (index in 0 until (items?.length() ?: 0)) {
+                    val item = items?.optJSONObject(index) ?: continue
+                    add(
+                        LeaveItem(
+                            name = item.optString("name"),
+                            date = item.optString("date"),
+                            period = item.optString("period", "full"),
+                            reason = item.optString("reason"),
+                        ),
+                    )
+                }
+            }
+        }
+
+    fun addLeave(
+        baseUrl: String,
+        token: String,
+        names: List<String>,
+        dates: List<String>,
+        period: String,
+        reason: String,
+    ): BroadcastOutcome<Int> =
+        send(ENDPOINT_LEAVE, baseUrl, token, addLeaveBody(names, dates, period, reason)) { body ->
+            org.json.JSONObject(body).optInt("count", 0)
+        }
+
+    fun removeLeave(baseUrl: String, token: String, name: String, date: String): BroadcastOutcome<Unit> =
+        send(ENDPOINT_LEAVE, baseUrl, token, removeLeaveBody(name, date), delete = true) { }
+
+    /** POST / DELETE 共用：拼地址、带 Token、把 2xx 的正文交给 read。 */
+    private inline fun <T> send(
+        endpoint: String,
+        baseUrl: String,
+        token: String,
+        body: String,
+        delete: Boolean = false,
+        read: (String) -> T,
+    ): BroadcastOutcome<T> {
+        val url = endpointUrl(baseUrl, endpoint) ?: return BroadcastOutcome.Failed(BroadcastFailure.INVALID_URL)
+        val payload = body.toRequestBody(JSON_MEDIA_TYPE)
+        val builder = Request.Builder()
+            .url(url)
+            .header("Cache-Control", "no-store")
+            .apply { if (delete) delete(payload) else post(payload) }
+        val request = withToken(builder, token).build()
+        return execute(request) { response ->
+            if (!response.isSuccessful) {
+                failedFrom(response)
+            } else {
+                BroadcastOutcome.Success(read(runCatching { response.body.string() }.getOrDefault("")))
+            }
+        }
+    }
     fun speak(baseUrl: String, token: String, text: String, repeat: Int, mode: String? = null): BroadcastOutcome<Int> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return BroadcastOutcome.Failed(BroadcastFailure.INVALID_URL)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Cottage
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -121,5 +122,6 @@ enum class BottomBarDestination(
 ) {
     Home(R.string.home, Icons.Rounded.Cottage),
     Broadcast(R.string.broadcast, Icons.Rounded.Campaign),
+    Leave(R.string.leave, Icons.Rounded.DateRange),
     Setting(R.string.settings, Icons.Rounded.Settings)
 }

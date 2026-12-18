@@ -12,6 +12,7 @@ fun stringForFailure(failure: BroadcastFailure): String = stringResource(
         BroadcastFailure.INVALID_URL -> R.string.broadcast_fail_invalid_url
         BroadcastFailure.UNAUTHORIZED -> R.string.broadcast_fail_unauthorized
         BroadcastFailure.CAMERA_UNAVAILABLE -> R.string.broadcast_fail_camera
+        BroadcastFailure.NOT_FOUND -> R.string.broadcast_fail_not_found
         BroadcastFailure.SERVER_ERROR -> R.string.broadcast_fail_server
         BroadcastFailure.NETWORK -> R.string.broadcast_fail_network
     }
