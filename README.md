@@ -14,7 +14,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/Jihao0318/ClassIsland-RemoteSpeak/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Jihao0318/ClassIsland-RemoteSpeak?style=flat-square"></a>
+  <a href="https://github.com/Jihao0318/ClassIsland-ClassKit/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Jihao0318/ClassIsland-ClassKit?style=flat-square"></a>
 </p>
 
 <p>
@@ -114,8 +114,8 @@
 需要 .NET 8 SDK。
 
 ```bash
-git clone https://github.com/Jihao0318/ClassIsland-RemoteSpeak.git
-cd ClassIsland-RemoteSpeak
+git clone https://github.com/Jihao0318/ClassIsland-ClassKit.git
+cd ClassIsland-ClassKit
 
 dotnet build RemoteSpeak/RemoteSpeak.csproj -c Release -p:CreateCipx=true -p:GenerateHashSummary=false
 ```
@@ -132,7 +132,7 @@ dotnet run --project ServerCheck -- --leave
 
 ## 反馈
 
-遇到问题、想加功能，欢迎提 [Issue](https://github.com/Jihao0318/ClassIsland-RemoteSpeak/issues)。
+遇到问题、想加功能，欢迎提 [Issue](https://github.com/Jihao0318/ClassIsland-ClassKit/issues)。
 
 ## 许可证
 

@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="RemoteSpeak">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="班级管理">
+  <title>班级管理</title>
   <rect width="128" height="128" rx="28" fill="#0F172A"/>
-  <path d="M32 52h12l20-16v56L44 76H32z" fill="#E5E7EB"/>
-  <path d="M81 47a24 24 0 0 1 0 34" stroke="#60A5FA" stroke-width="7" stroke-linecap="round" fill="none"/>
-  <path d="M92 36a36 36 0 0 1 0 56" stroke="#3B82F6" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <rect x="30" y="34" width="58" height="8" rx="4" fill="#E5E7EB"/>
+  <rect x="30" y="53" width="58" height="8" rx="4" fill="#E5E7EB"/>
+  <rect x="30" y="72" width="30" height="8" rx="4" fill="#E5E7EB"/>
+  <circle cx="89" cy="88" r="23" fill="#60CDFF"/>
+  <path d="M79.3 88.5 L86.2 95.8 L99.6 79.7"
+        fill="none" stroke="#0F172A" stroke-width="5.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
