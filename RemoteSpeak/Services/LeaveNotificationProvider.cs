@@ -27,6 +27,8 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     private readonly ILogger<LeaveNotificationProvider> _logger;
 
     private ToastWindow? _toast;
+    private DateOnly? _lastAnnouncedDate;
+    private int _lastAnnouncedIndex = -1;
 
     public LeaveNotificationProvider(
         ILessonsService lessons,
@@ -44,6 +46,23 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
         state.Provider = this;
 
         _lessons.OnClass += OnClass;
+    }
+
+    /// <summary>只弹右下角那个窗口，用来单独调它的样式和按钮延迟；没人请假就用两个假名字。</summary>
+    public void ToastTest()
+    {
+        var today = Today();
+        if (today.Count == 0)
+        {
+            var date = DateOnly.FromDateTime(_exactTime.GetCurrentLocalDateTime());
+            today =
+            [
+                new LeaveRecord { Name = "张三", Date = date, Reason = LeaveReasons.Sick },
+                new LeaveRecord { Name = "李四", Date = date, Reason = LeaveReasons.Personal }
+            ];
+        }
+
+        ShowToast(today);
     }
 
     /// <summary>设置页的测试按钮直接调这个：绕过节流，立刻播一条。没人请假就念一句测试词。</summary>
@@ -72,6 +91,17 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             {
                 return;
             }
+
+            // 宿主可能重放 OnClass（改课表、休眠唤醒、重进课程状态），同一节课只反应一次。
+            var date = DateOnly.FromDateTime(_exactTime.GetCurrentLocalDateTime());
+            var index = _lessons.CurrentSelectedIndex;
+            if (_lastAnnouncedDate == date && _lastAnnouncedIndex == index)
+            {
+                return;
+            }
+
+            _lastAnnouncedDate = date;
+            _lastAnnouncedIndex = index;
 
             // 提醒和窗口是两个独立开关：可以只弹窗口不出声，也可以只发提醒。
             if (_settings.Leave.AnnounceEnabled)
@@ -103,11 +133,6 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
     /// </summary>
     private void ShowToast(IReadOnlyList<LeaveRecord> today)
     {
-        if (today.Count == 0)
-        {
-            return;
-        }
-
         Dispatcher.UIThread.Post(() =>
         {
             try
@@ -184,17 +209,27 @@ public sealed class LeaveNotificationProvider : NotificationProviderBase
             return false;
         }
 
-        var ordinal = 0;
+        // 本节之前有几个上课项 = 本节是第几节（0 基）。
+        var workIndex = 0;
         for (var i = 0; i < index; i++)
         {
             if (items[i].TimeType == 0)
             {
-                ordinal++;
+                workIndex++;
             }
         }
 
-        var current = plan.Classes.FirstOrDefault(c => c.Index == ordinal);
-        var previous = plan.Classes.FirstOrDefault(c => c.Index == ordinal - 1);
+        var workTotal = items.Count(item => item.TimeType == 0);
+        var positions = LeaveAnnouncePolicy.ResolveClassPositions(
+            plan.Classes.Count, items.Count, workTotal, index, workIndex);
+
+        if (positions is not var (currentPos, previousPos))
+        {
+            return false;
+        }
+
+        var current = plan.Classes[currentPos];
+        var previous = plan.Classes[previousPos];
         if (current == null || previous == null)
         {
             return false;

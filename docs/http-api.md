@@ -177,7 +177,7 @@ curl：
 
 ```bash
 curl http://localhost:8765/health
-# {"ok":true,"name":"远程播报"}
+# {"ok":true,"name":"班级管理"}
 
 curl -X POST http://localhost:8765/speak \
   -H "Content-Type: application/json; charset=utf-8" \

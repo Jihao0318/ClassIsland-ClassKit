@@ -155,9 +155,16 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
             }))
             .ToList();
 
-        if (!_leaves.MergeRange(dates[0], dates[^1], records))
+        var error = LeaveStore.ValidateBatch(dates, records);
+        if (error != null)
         {
-            return new LeaveReply(false, LeaveStore.Validate(dates[0], dates[^1], records) ?? "请假数据不合法", 0);
+            return new LeaveReply(false, error, 0);
+        }
+
+        // 按天逐条写入：隔月的两天不会被当成一个 62 天的区间整单拒绝。
+        if (!_leaves.MergeDates(dates, records))
+        {
+            return new LeaveReply(false, "写入失败", 0);
         }
 
         return new LeaveReply(true, null, records.Count);
@@ -165,18 +172,9 @@ public sealed class RemoteSpeakHostService : IHostedService, IDisposable
 
     /// <summary>删掉一个人一天的请假。</summary>
     private LeaveReply RemoveLeave(LeaveRemoveRequest request)
-    {
-        var exists = _leaves.ForDate(request.Date)
-            .Any(r => string.Equals(r.Name, request.Name, StringComparison.Ordinal));
-        if (!exists)
-        {
-            return new LeaveReply(false, $"没有 {request.Name} 在 {request.Date:yyyy-MM-dd} 的请假记录", 0);
-        }
-
-        return _leaves.RemoveRecord(request.Name, request.Date)
+        => _leaves.RemoveRecord(request.Name, request.Date)
             ? new LeaveReply(true, null, 1)
-            : new LeaveReply(false, "删除失败", 0);
-    }
+            : new LeaveReply(false, $"没有 {request.Name} 在 {request.Date:yyyy-MM-dd} 的请假记录", 0);
 
     /// <summary>
     /// 取景参数每次现取，换设备、改分辨率都不用重起监听。

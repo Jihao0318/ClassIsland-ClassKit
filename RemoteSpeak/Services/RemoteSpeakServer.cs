@@ -345,7 +345,7 @@ public sealed class RemoteSpeakServer : IDisposable
             if (path is "/health" or "/")
             {
                 LogHealth(request, path);
-                await WriteAsync(response, HttpStatusCode.OK, "{\"ok\":true,\"name\":\"远程播报\"}").ConfigureAwait(false);
+                await WriteAsync(response, HttpStatusCode.OK, "{\"ok\":true,\"name\":\"班级管理\"}").ConfigureAwait(false);
                 return;
             }
 

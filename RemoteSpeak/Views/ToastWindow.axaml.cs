@@ -1,4 +1,3 @@
-using System.Timers;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -21,9 +20,11 @@ namespace RemoteSpeak.Views;
 /// </summary>
 public partial class ToastWindow : Window
 {
-    private readonly System.Timers.Timer _tick = new(1000);
+    private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly int _totalSeconds;
     private int _leftSeconds;
+    private int _ackLeftSeconds;
+    private int _peopleCount;
     private bool _paused;
 
     public ToastWindow()
@@ -55,10 +56,16 @@ public partial class ToastWindow : Window
     {
         InitializeComponent();
 
-        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成右下角的按钮。
-        AckButton.IsVisible = acknowledge;
+        // 请假那种要求「点我知道了才关」，就把右上角的叉去掉，换成底部的动作栏。
+        ActionBar.IsVisible = acknowledge;
         CloseButton.IsVisible = !acknowledge;
         AckButton.Click += (_, _) => Close();
+
+        _peopleCount = body.Split('\n').Length;
+
+        // 按钮先出来，但前几秒是灰的、点不动，按秒倒计时。
+        _ackLeftSeconds = acknowledge ? Math.Clamp(look.ToastAckDelaySeconds, 0, 600) : 0;
+        SetAckEnabled(_ackLeftSeconds <= 0);
 
         _totalSeconds = Math.Clamp(seconds ?? look.ToastSeconds, 3, 600);
         _leftSeconds = _totalSeconds;
@@ -88,85 +95,44 @@ public partial class ToastWindow : Window
         CloseButton.Width = 28 * scale;
         CloseButton.Height = 28 * scale;
         CloseButton.FontSize = 12 * scale;
-        RootBorder.Padding = new Thickness(20 * scale, 14 * scale, 16 * scale, 18 * scale);
+        // 上面留够：标题贴着圆角上沿会显得头重脚轻；下沿比上沿略小一点才顺眼。
+        RootBorder.Padding = new Thickness(20 * scale, 16 * scale, 16 * scale, 12 * scale);
+
+        // 标题和名单之间要留出和下面动作栏同一量级的呼吸感，之前写死 8 太挤。
+        TitleBar.Margin = new Thickness(0, 0, 0, 14 * scale);
+
+        // 动作栏的留白也要乘比例，否则窗口放大后这条线会挤到名单底下。
+        ActionBar.Margin = new Thickness(0, 18 * scale, 0, 0);
+        ActionBar.Padding = new Thickness(0, 12 * scale, 0, 0);
+
+        // 按钮比正文小一档、不加粗：有底色再加粗会抢戏。
+        AckButton.FontSize = 13 * scale;
+        AckButton.FontWeight = FontWeight.Normal;
+        AckButton.Padding = new Thickness(11 * scale, 5 * scale, 11 * scale, 5 * scale);
+        AckButton.MinHeight = 32 * scale;
+        AckButton.CornerRadius = new CornerRadius(4 * scale);
+
+        AckHintText.FontSize = 12 * scale;
+        AckHintText.Margin = new Thickness(0, 0, 12 * scale, 0);
         RootBorder.BorderThickness = new Thickness(1);
         RootBorder.BoxShadow = BoxShadows.Parse("0 4 8 2 #48000000");
 
-        if (settings.ToastStyle == 0)
-        {
-            // 岛不是亚克力：窗口只做透明，底色是一层带不透明度的实色 + 1px 描边 + 投影。
-            TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
-            RequestedThemeVariant = null;
-
-            var look = ReadIslandLook();
-            RootBorder.Background = look.Background;
-            RootBorder.CornerRadius = new CornerRadius(look.CornerRadius);
-            RootBorder.BorderBrush = TryGetThemeBrush("ControlElevationBorderBrush")
-                                     ?? new SolidColorBrush(Colors.Black, 0.1);
-        }
-        else
-        {
-            // 白色亚克力：真磨砂，底色再盖一层足够实的白，不然字发飘。
-            TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur };
-            RequestedThemeVariant = ThemeVariant.Light;
-            RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
-            RootBorder.CornerRadius = new CornerRadius(12 * scale);
-            RootBorder.BorderBrush = new SolidColorBrush(Colors.Black, 0.10);
-        }
+        // 白色亚克力：真磨砂，底色再盖一层足够实的白，不然字发飘。
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur };
+        RequestedThemeVariant = ThemeVariant.Light;
+        RootBorder.Background = new SolidColorBrush(Color.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
+        RootBorder.CornerRadius = new CornerRadius(12 * scale);
+        RootBorder.BorderBrush = new SolidColorBrush(Colors.Black, 0.10);
 
         if (!settings.ToastAcrylic)
         {
             // 低对比度壁纸下磨砂反而糊字，关掉就是普通不透明窗。
             TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
             var opaque = TryGetThemeBrush("SolidBackgroundFillColorBaseBrush")
-                         ?? new SolidColorBrush(settings.ToastStyle == 0
-                             ? Color.Parse("#FF202020")
-                             : Color.Parse("#FFF3F3F3"));
+                         ?? new SolidColorBrush(Color.Parse("#FFF3F3F3"));
             Background = opaque;
             RootBorder.Background = opaque;
         }
-    }
-
-    /// <summary>读主窗口上那层岛的当前外观：底色、不透明度、圆角。</summary>
-    private (IBrush Background, double CornerRadius) ReadIslandLook()
-    {
-        var fallbackBrush = TryGetThemeBrush("SolidBackgroundFillColorSecondaryBrush")
-                            ?? new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x20, 0x20));
-
-        var main = AppBase.Current?.MainWindow;
-        if (main is null)
-        {
-            return (fallbackBrush, 12);
-        }
-
-        // 视觉树里找岛那层背景（ClassIsland 的 Border.line-background）
-        var island = main.GetVisualDescendants()
-            .OfType<Border>()
-            .FirstOrDefault(border => border.Classes.Contains("line-background"));
-
-        if (island == null)
-        {
-            return (fallbackBrush, 12);
-        }
-
-        var radius = island.CornerRadius.TopLeft;
-        return (WithOpacity(island.Background ?? fallbackBrush, island.Opacity), radius > 0 ? radius : 12);
-    }
-
-    /// <summary>
-    /// 岛是把 Opacity 设在整层 Border 上的；我们的 Border 里还有文字，
-    /// 所以把不透明度乘进底色本身，别让字一起变淡。
-    /// </summary>
-    private static IBrush WithOpacity(IBrush brush, double opacity)
-    {
-        if (brush is ISolidColorBrush solid)
-        {
-            var color = solid.Color;
-            var alpha = (byte)Math.Clamp(color.A * Math.Clamp(opacity, 0, 1), 0, 255);
-            return new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B), solid.Opacity);
-        }
-
-        return brush;
     }
 
     private void WireUp()
@@ -195,7 +161,7 @@ public partial class ToastWindow : Window
         {
             PlaceBottomRight();
             Opacity = 1;
-            _tick.Elapsed += OnTick;
+            _tick.Tick += OnTick;
             _tick.Start();
         };
 
@@ -222,8 +188,26 @@ public partial class ToastWindow : Window
             Math.Max(area.Y, area.Y + area.Height - height - margin));
     }
 
-    private void OnTick(object? sender, ElapsedEventArgs e)
+    /// <summary>
+    /// 倒计时没走完之前按钮是灰的、点不动。倒计时写在左边的说明里，
+    /// 按钮本身的字不变，宽度也就不会一秒一跳。
+    /// </summary>
+    private void SetAckEnabled(bool enabled)
     {
+        AckButton.IsEnabled = enabled;
+        AckHintText.Text = enabled
+            ? $"{_peopleCount} 人请假"
+            : $"{_peopleCount} 人请假 · {_ackLeftSeconds} 秒后可关闭";
+    }
+
+    private void OnTick(object? sender, EventArgs e)
+    {
+        if (_ackLeftSeconds > 0)
+        {
+            _ackLeftSeconds--;
+            SetAckEnabled(_ackLeftSeconds <= 0);
+        }
+
         if (_paused)
         {
             return;
@@ -236,13 +220,7 @@ public partial class ToastWindow : Window
         }
 
         _tick.Stop();
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (IsVisible)
-            {
-                Close();
-            }
-        });
+        Close();
     }
 
     private IBrush? TryGetThemeBrush(string key) =>
@@ -251,8 +229,7 @@ public partial class ToastWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _tick.Stop();
-        _tick.Elapsed -= OnTick;
-        _tick.Dispose();
+        _tick.Tick -= OnTick;
         base.OnClosed(e);
     }
 }

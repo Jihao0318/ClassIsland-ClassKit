@@ -23,7 +23,7 @@
             Padding="20,14,16,18">
         <Grid RowDefinitions="Auto,*,Auto">
             <!-- 标题栏：拖动区域 + 右上角关闭 -->
-            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <Grid x:Name="TitleBar" Grid.Row="0" ColumnDefinitions="*,Auto">
                 <TextBlock x:Name="TitleText"
                            Grid.Column="0"
                            Text="今日请假"
@@ -60,19 +60,30 @@
             </ScrollViewer>
 
             <!-- “我知道了”：点它才关；不点就等到设定时间自己收 -->
-            <Button x:Name="AckButton"
+            <!-- 底部动作栏：一条分隔线 + 左边说明 + 右边按钮，
+                 这样按钮左边不会是空的，倒计时也放得下 -->
+            <Border x:Name="ActionBar"
                     Grid.Row="2"
-                    Content="我知道了"
                     IsVisible="False"
-                    HorizontalAlignment="Right"
-                    Margin="0,14,0,0"
-                    Padding="18,8"
-                    CornerRadius="6"
-                    FontSize="13"
-                    FontWeight="SemiBold"
-                    BorderThickness="0"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}"
-                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="AckHintText"
+                               Grid.Column="0"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                    <Button x:Name="AckButton"
+                            Grid.Column="1"
+                            Content="我知道了"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            BorderThickness="0"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 

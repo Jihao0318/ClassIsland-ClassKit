@@ -98,7 +98,8 @@ public sealed class LeaveStore
             return "from 不能晚于 to";
         }
 
-        if (to.DayNumber - from.DayNumber > MaxRangeDays)
+        // 闭区间：差值 31 就是 32 天，所以这里是 >=。
+        if (to.DayNumber - from.DayNumber >= MaxRangeDays)
         {
             return $"一次最多改 {MaxRangeDays} 天";
         }
@@ -164,27 +165,94 @@ public sealed class LeaveStore
     }
 
     /// <summary>
-    /// 在 [from, to] 里追加几条请假，保留原有的其他记录。
-    /// 设置页「添加请假」用：一次选一周就一次写进来，不用一天一天点。
+    /// 一次写入若干天的请假：逐天替换同名同日的旧记录，其余记录原样保留。
+    /// 读快照和写回都在同一把锁里完成，HTTP 和设置页同时提交也不会互相覆盖。
+    /// 条数上限只算本次提交，不会被区间里的旧记录连累。
     /// </summary>
-    public bool MergeRange(DateOnly from, DateOnly to, IEnumerable<LeaveRecord> items)
+    public bool MergeDates(IReadOnlyCollection<DateOnly> dates, IEnumerable<LeaveRecord> items)
     {
         var additions = items.Select(Clone).ToList();
-        var existing = ForRange(from, to)
-            .Where(l => !additions.Any(a => a.Date == l.Date && string.Equals(a.Name, l.Name, StringComparison.Ordinal)))
-            .ToList();
+        if (ValidateBatch(dates, additions) != null)
+        {
+            return false;
+        }
 
-        return ReplaceRange(from, to, existing.Concat(additions).ToList());
+        lock (_sync)
+        {
+            foreach (var item in additions)
+            {
+                _document.Leaves.RemoveAll(l => l.Date == item.Date && string.Equals(l.Name, item.Name, StringComparison.Ordinal));
+                _document.Leaves.Add(item);
+            }
+
+            SaveLocked();
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
-    /// <summary>删掉某个人某天的那一条。</summary>
+    /// <summary>校验一次批量写入。返回 null 表示合法。</summary>
+    public static string? ValidateBatch(IReadOnlyCollection<DateOnly> dates, IReadOnlyList<LeaveRecord> items)
+    {
+        if (dates.Count == 0)
+        {
+            return "日期不能为空";
+        }
+
+        if (items.Count > MaxItems)
+        {
+            return $"一次最多 {MaxItems} 条";
+        }
+
+        var allowed = dates.ToHashSet();
+        foreach (var item in items)
+        {
+            var name = item.Name ?? "";
+            if (name.Length == 0)
+            {
+                return "名字不能为空";
+            }
+
+            if (name.Length > MaxNameLength)
+            {
+                return $"名字最长 {MaxNameLength} 字：{name}";
+            }
+
+            if (!allowed.Contains(item.Date))
+            {
+                return $"日期 {item.Date:yyyy-MM-dd} 不在这次提交的范围里";
+            }
+
+            if (item.Reason != null && item.Reason.Length > MaxReasonLength)
+            {
+                return $"请假原因最长 {MaxReasonLength} 字：{name}";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>删掉某个人某天的那一条。找不到就是 false，别的失败不会出现。</summary>
     public bool RemoveRecord(string name, DateOnly date)
     {
-        var remaining = ForDate(date)
-            .Where(l => !string.Equals(l.Name, name, StringComparison.Ordinal))
-            .ToList();
+        int removed;
+        lock (_sync)
+        {
+            removed = _document.Leaves.RemoveAll(l => l.Date == date && string.Equals(l.Name, name, StringComparison.Ordinal));
+            if (removed > 0)
+            {
+                SaveLocked();
+            }
+        }
 
-        return ReplaceRange(date, date, remaining);
+        if (removed == 0)
+        {
+            return false;
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>复姓，判断姓氏时要先认这两个字，别把「欧阳」拆成「欧」。</summary>

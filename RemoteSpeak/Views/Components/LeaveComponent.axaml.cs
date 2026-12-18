@@ -103,33 +103,13 @@ public partial class LeaveComponent : ComponentBase
             _leaveSettings.MaxNames,
             _leaveSettings.AllClearText);
 
-        Line.Text = IsFullWindow()
+        // 上课时一律完整显示（不许缩写）；课间压成姓氏，课间显示什么以后再说。
+        Line.Text = InClass()
             ? LeaveStore.FormatLine(today, options)
             : LeaveStore.FormatCompact(today, options);
     }
 
-    /// <summary>
-    /// 只在上课前那几分钟完整显示名单，上课之后（以及课间的其余时间）压成姓氏。
-    /// 课表取不到就一律完整显示——宁可占地方，也别把信息藏起来。
-    /// </summary>
-    private bool IsFullWindow()
-    {
-        if (_lessons == null || _leaveSettings == null)
-        {
-            return true;
-        }
-
-        var inClass = _lessons.CurrentState == TimeState.OnClass;
-        var now = _exactTime?.GetCurrentLocalDateTime() ?? DateTime.Now;
-        // StartTime 是当天的时间点（TimeSpan），不是 DateTime。
-        var sinceStart = inClass
-            ? now.TimeOfDay - _lessons.CurrentTimeLayoutItem.StartTime
-            : TimeSpan.Zero;
-
-        return LeaveDisplayPolicy.IsFullWindow(
-            inClass,
-            _lessons.OnClassLeftTime,
-            sinceStart,
-            _leaveSettings.FullBeforeClassMinutes);
-    }
+    /// <summary>课表取不到就当在上课——宁可占地方，也别把信息藏起来。</summary>
+    private bool InClass() =>
+        _lessons == null || _lessons.CurrentState == TimeState.OnClass;
 }
