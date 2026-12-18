@@ -1,15 +1,11 @@
 name: Build Android
 
 on:
-  # 打 tag 发版时跟着构建，把 APK 挂到同一个 Release 上；平时手动触发。
-  push:
-    tags:
-      - "[0-9]*.[0-9]*.[0-9]*.[0-9]*"
-      - "v[0-9]*.[0-9]*.[0-9]*.[0-9]*"
+  # 只在安卓代码有改动时手动触发。打 tag 不再重新构建 APK——没有改动就不要浪费构建次数。
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
@@ -73,16 +69,3 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      # 插件那边的构建负责创建 Release，这里等它建好再把 APK 挂上去。
-      - name: Attach APK to release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="$GITHUB_REF_NAME"
-          for i in $(seq 1 40); do
-            if gh release view "$tag" >/dev/null 2>&1; then break; fi
-            echo "waiting for release $tag ..."
-            sleep 10
-          done
-          gh release upload "$tag" android/app/build/outputs/apk/release/*.apk --clobber
