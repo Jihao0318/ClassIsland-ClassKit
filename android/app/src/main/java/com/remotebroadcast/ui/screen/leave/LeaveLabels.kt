@@ -60,6 +60,7 @@ fun stringForDayHeader(date: LocalDate, isToday: Boolean): String {
 fun stringForSubmitStatus(status: LeaveSubmitStatus): String? = when (status) {
     is LeaveSubmitStatus.Idle -> null
     is LeaveSubmitStatus.Sending -> stringResource(R.string.leave_submitting)
+    is LeaveSubmitStatus.Incomplete -> stringResource(R.string.leave_incomplete)
     is LeaveSubmitStatus.Done -> stringResource(R.string.leave_submitted, status.count)
     is LeaveSubmitStatus.Failed -> stringForFailure(status.failure) +
         status.serverMessage?.let { " · $it" }.orEmpty()

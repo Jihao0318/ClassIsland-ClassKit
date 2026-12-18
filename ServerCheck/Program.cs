@@ -757,6 +757,30 @@ Check("第一节没有上一节",
     RemoteSpeak.Services.LeaveAnnouncePolicy.ResolveClassPositions(
         classCount: 10, timeLayoutCount: 10, workItemCount: 7, index: 0, workIndex: 0) == null);
 
+// 11e. 安卓端登记请假的真实请求体，必须能被服务端解析
+var appBody = "{\"names\":[\"施佳乐\",\"李华栋\"],\"dates\":[\"2026-12-11\",\"2026-12-14\"],\"period\":\"am\",\"reason\":\"sick\"}";
+var appAdd = RemoteSpeak.Services.LeaveAddRequest.Parse(appBody);
+Check("安卓端请求体解析通过", appAdd.Error == null, appAdd.Error ?? "");
+Check("安卓端两个人两天解析成 2×2", appAdd.Names.Count == 2 && appAdd.Dates.Count == 2,
+    appAdd.Names.Count + " 人 / " + appAdd.Dates.Count + " 天");
+Check("安卓端 period=am 解析正确", appAdd.Period == RemoteSpeak.Models.LeavePeriod.Am, appAdd.Period.ToString());
+Check("安卓端 reason=sick 解析正确", appAdd.Reason == RemoteSpeak.Models.LeaveReasons.Sick, appAdd.Reason);
+
+// 同一条能过写入校验
+var appDates = appAdd.Dates.ToList();
+var appRecords = appDates
+    .SelectMany(d => appAdd.Names.Select(n => new RemoteSpeak.Models.LeaveRecord
+    {
+        Name = n,
+        Date = d,
+        Period = appAdd.Period,
+        Reason = appAdd.Reason,
+    }))
+    .ToList();
+Check("安卓端请求体通过写入校验",
+    RemoteSpeak.Services.LeaveStore.ValidateBatch(appDates, appRecords) == null,
+    RemoteSpeak.Services.LeaveStore.ValidateBatch(appDates, appRecords) ?? "");
+
 // 12. 请求解析：查询串与请求体
 var leaveToday = new DateTime(2026, 11, 27, 9, 0, 0);
 var weekQuery = RemoteSpeak.Services.LeaveQuery.Parse(null, leaveToday);

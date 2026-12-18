@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">远程喊话</string>
+    <string name="app_name" translatable="false">班级管理</string>
     <string name="home_device_model">Device model</string>
     <string name="home_android_version">Android version</string>
     <string name="about_source_link">View source on %1$s</string>
@@ -182,7 +182,6 @@
     <string name="leave_refresh">Refresh</string>
     <string name="leave_empty">No leave records this week.</string>
     <string name="leave_loading">Loading…</string>
-    <string name="leave_add">Register leave</string>
     <string name="leave_form_title">Register leave</string>
     <string name="leave_name_label">Student name</string>
     <string name="leave_name_add">Add</string>
@@ -214,4 +213,18 @@
     <string name="leave_day_sat">Sat</string>
     <string name="leave_day_sun">Sun</string>
     <string name="broadcast_fail_not_found">Record not found</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_downloading_unknown">Downloading…</string>
+    <string name="update_tap_to_install">Downloaded. Tap to install.</string>
+    <string name="update_permission_needed">Allow this app to install packages, then come back.</string>
+    <string name="update_failed">Download failed: %1$s</string>
+    <string name="leave_incomplete">Add a name and pick at least one day first.</string>
+    <string name="leave_collapse">Collapse</string>
+    <string name="leave_expand">Expand</string>
+    <string name="settings_check_update_now">Check for updates now</string>
+    <string name="settings_check_update_now_summary">Ask the server right away instead of waiting for the next launch</string>
+    <string name="settings_checking_update">Checking…</string>
+    <string name="settings_up_to_date">You are on the latest version</string>
+    <string name="settings_update_found">Version %1$d is available — open Home to install</string>
+    <string name="settings_check_failed">Could not reach the update server</string>
 </resources>

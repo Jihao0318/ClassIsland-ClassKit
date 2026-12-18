@@ -142,4 +142,5 @@ private class MemorySettingsRepository : SettingsRepository {
     override var broadcastTriggerMode = defaults.broadcastTriggerMode
     override var snapshotAutoRefresh = defaults.snapshotAutoRefresh
     override var broadcastSetupDone = false
+    override var hideViewOnlyHint = false
 }

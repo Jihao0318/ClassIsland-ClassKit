@@ -20,7 +20,7 @@ fun NavigationRailMiuix(
 ) {
     val mainState = LocalMainPagerState.current
 
-    val items = BottomBarDestination.entries.map { destination ->
+    val items = mainState.pages.map { destination ->
         Pair(stringResource(destination.label), destination.icon)
     }
     val settingsRepo = remember { SettingsRepositoryImpl() }

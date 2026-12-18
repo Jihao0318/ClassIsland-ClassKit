@@ -54,6 +54,8 @@ sealed interface LeaveLoadStatus {
 sealed interface LeaveSubmitStatus {
     data object Idle : LeaveSubmitStatus
     data object Sending : LeaveSubmitStatus
+    /** 名字或日期没填，点登记时给一句提示，别静默失败。 */
+    data object Incomplete : LeaveSubmitStatus
     data class Done(val count: Int) : LeaveSubmitStatus
     data class Failed(
         val failure: BroadcastFailure,
@@ -70,7 +72,7 @@ data class LeaveUiState(
     val items: List<LeaveItem> = emptyList(),
     val loadStatus: LeaveLoadStatus = LeaveLoadStatus.Idle,
     val submitStatus: LeaveSubmitStatus = LeaveSubmitStatus.Idle,
-    val formOpen: Boolean = false,
+    val formOpen: Boolean = true,
     val names: List<String> = emptyList(),
     val draftDays: Set<Int> = emptySet(),
     val draftPeriod: String = LeavePeriod.FULL,

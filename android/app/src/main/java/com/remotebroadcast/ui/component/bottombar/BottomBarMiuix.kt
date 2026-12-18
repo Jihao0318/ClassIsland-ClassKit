@@ -48,7 +48,7 @@ fun BottomBarMiuix(
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
 
-    val items = BottomBarDestination.entries.map { destination ->
+    val items = mainState.pages.map { destination ->
         NavigationItem(
             label = stringResource(destination.label),
             icon = destination.icon,
@@ -94,7 +94,7 @@ fun BottomBarMiuix(
                     onClick = {
                         mainState.animateToPage(index)
                     },
-                    modifier = Modifier.defaultMinSize(minWidth = 76.dp)
+                    modifier = Modifier.defaultMinSize(minWidth = 64.dp)
                 ) {
                     Icon(
                         imageVector = item.icon,
@@ -121,7 +121,7 @@ enum class BottomBarDestination(
     val icon: ImageVector,
 ) {
     Home(R.string.home, Icons.Rounded.Cottage),
-    Broadcast(R.string.broadcast, Icons.Rounded.Campaign),
     Leave(R.string.leave, Icons.Rounded.DateRange),
+    Broadcast(R.string.broadcast, Icons.Rounded.Campaign),
     Setting(R.string.settings, Icons.Rounded.Settings)
 }

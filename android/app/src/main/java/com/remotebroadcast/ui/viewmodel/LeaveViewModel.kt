@@ -30,9 +30,13 @@ class LeaveViewModel(
         LeaveUiState(
             baseUrl = repo.broadcastUrl,
             token = repo.broadcastToken,
-        ),
+        ).withTodaySelected(),
     )
     val uiState: StateFlow<LeaveUiState> = _uiState.asStateFlow()
+
+    /** 表单默认勾上今天，省得每次都要点一下。 */
+    private fun LeaveUiState.withTodaySelected(): LeaveUiState =
+        if (draftDays.isEmpty()) copy(draftDays = setOf(today.dayOfWeek.value - 1)) else this
 
     private var loadJob: Job? = null
     private var submitJob: Job? = null
@@ -42,7 +46,10 @@ class LeaveViewModel(
     fun refresh() {
         val baseUrl = repo.broadcastUrl
         val token = repo.broadcastToken
-        _uiState.update { it.copy(baseUrl = baseUrl, token = token) }
+        _uiState.update {
+            it.copy(baseUrl = baseUrl, token = token, today = java.time.LocalDate.now())
+                .withTodaySelected()
+        }
         if (baseUrl.isBlank()) return
         checkPermission()
         load()
@@ -55,8 +62,14 @@ class LeaveViewModel(
             val outcome = withContext(Dispatchers.IO) {
                 BroadcastApi.permissions(state.baseUrl, state.token)
             }
-            if (outcome is BroadcastOutcome.Success) {
-                _uiState.update { it.copy(hasPermission = outcome.value.leave) }
+            when (outcome) {
+                is BroadcastOutcome.Success ->
+                    _uiState.update { it.copy(hasPermission = outcome.value.leave) }
+                is BroadcastOutcome.Failed ->
+                    // 401/403 是明确没权限；网络问题就别把表单藏起来。
+                    if (outcome.failure == com.remotebroadcast.data.remote.BroadcastFailure.UNAUTHORIZED) {
+                        _uiState.update { it.copy(hasPermission = false) }
+                    }
             }
         }
     }
@@ -64,7 +77,8 @@ class LeaveViewModel(
     fun load() {
         val state = _uiState.value
         if (state.baseUrl.isBlank()) return
-        if (loadJob?.isActive == true) return
+        // 切周会立刻再调一次：把上一次掐掉，别让它用旧数据配新标题。
+        loadJob?.cancel()
 
         val week = weekDates(state.weekOffset, state.today)
         // 今天以前的记录不再有意义，本周就只从今天开始取。
@@ -99,7 +113,7 @@ class LeaveViewModel(
         load()
     }
 
-    fun openForm() = _uiState.update { it.copy(formOpen = true) }
+    fun openForm() = _uiState.update { it.copy(formOpen = true).withTodaySelected() }
 
     fun closeForm() = _uiState.update {
         it.copy(formOpen = false, names = emptyList(), draftDays = emptySet())
@@ -127,7 +141,14 @@ class LeaveViewModel(
 
     fun submit() {
         val state = _uiState.value
-        if (!state.draftValid || submitJob?.isActive == true) return
+        if (submitJob?.isActive == true) return
+
+        // 名字没确认、日期没选：给一句提示，不能像以前那样点了毫无反应。
+        if (!state.draftValid) {
+            _uiState.update { it.copy(submitStatus = LeaveSubmitStatus.Incomplete) }
+            clearStatusLater()
+            return
+        }
 
         val dates = state.selectedDates.map { it.toIsoDate() }
         _uiState.update { it.copy(submitStatus = LeaveSubmitStatus.Sending) }

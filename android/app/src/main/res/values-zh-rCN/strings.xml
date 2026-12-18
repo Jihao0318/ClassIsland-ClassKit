@@ -181,7 +181,6 @@
     <string name="leave_refresh">刷新</string>
     <string name="leave_empty">这一周还没有请假记录。</string>
     <string name="leave_loading">正在读取…</string>
-    <string name="leave_add">登记请假</string>
     <string name="leave_form_title">登记请假</string>
     <string name="leave_name_label">学生姓名</string>
     <string name="leave_name_add">添加</string>
@@ -213,4 +212,18 @@
     <string name="leave_day_sat">周六</string>
     <string name="leave_day_sun">周日</string>
     <string name="broadcast_fail_not_found">这条记录不存在</string>
+    <string name="update_downloading">正在下载 %1$d%%</string>
+    <string name="update_downloading_unknown">正在下载…</string>
+    <string name="update_tap_to_install">已下载，点这里安装。</string>
+    <string name="update_permission_needed">请允许本应用安装应用，然后返回。</string>
+    <string name="update_failed">下载失败：%1$s</string>
+    <string name="leave_incomplete">请先添加姓名，并至少选一天。</string>
+    <string name="leave_collapse">收起</string>
+    <string name="leave_expand">展开</string>
+    <string name="settings_check_update_now">立即检测更新</string>
+    <string name="settings_check_update_now_summary">马上到线上查一次，不用等下次启动</string>
+    <string name="settings_checking_update">正在检测…</string>
+    <string name="settings_up_to_date">已经是最新版本</string>
+    <string name="settings_update_found">发现新版本 %1$d，去主页安装</string>
+    <string name="settings_check_failed">连不上更新服务器</string>
 </resources>

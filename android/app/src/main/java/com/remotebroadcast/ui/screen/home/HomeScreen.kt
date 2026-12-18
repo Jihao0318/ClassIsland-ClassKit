@@ -12,7 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remotebroadcast.ui.LocalMainPagerState
-import com.remotebroadcast.ui.viewmodel.MainPagerConfig
+import com.remotebroadcast.ui.component.bottombar.BottomBarDestination
 import com.remotebroadcast.ui.navigation3.Navigator
 import com.remotebroadcast.ui.viewmodel.BroadcastViewModel
 import com.remotebroadcast.ui.viewmodel.HomeViewModel
@@ -43,6 +43,8 @@ fun HomePager(
     }
     LifecycleResumeEffect(Unit) {
         if (initialResumeHandled.value && latestIsCurrentPage) {
+            // 从「安装未知应用」设置页回来时，先把授权后的安装补上，再刷新。
+            viewModel.resumeAfterPermission()
             viewModel.refresh()
             statusViewModel.refreshQuietly()
         }
@@ -55,7 +57,7 @@ fun HomePager(
         onServerStatusRefresh = {
             if (serverStatus.baseUrl.isBlank()) {
                 mainPagerState.requestSettingsEdit("url")
-                mainPagerState.animateToPage(MainPagerConfig.PAGE_SETTINGS)
+                mainPagerState.animateToDestination(BottomBarDestination.Setting)
             } else {
                 statusViewModel.check(showBusy = true)
                 broadcastViewModel.refreshPermissions()
@@ -63,9 +65,12 @@ fun HomePager(
         },
         onGoBroadcast = {
             mainPagerState.requestBroadcastFocus()
-            mainPagerState.animateToPage(1)
+            mainPagerState.animateToDestination(BottomBarDestination.Broadcast)
         },
         onOpenUrl = uriHandler::openUri,
+        onDownloadUpdate = viewModel::downloadUpdate,
+        onInstallUpdate = viewModel::installUpdate,
+        onOpenInstallPermission = viewModel::openInstallPermission,
     )
 
     HomePagerMiuix(

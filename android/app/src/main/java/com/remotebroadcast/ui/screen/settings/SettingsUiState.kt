@@ -6,6 +6,15 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.remotebroadcast.data.remote.BroadcastApi
 import com.remotebroadcast.ui.screen.broadcast.BroadcastTriggerMode
 
+/** 「立即检测更新」的几种结局。 */
+sealed interface ManualCheck {
+    data object Idle : ManualCheck
+    data object Checking : ManualCheck
+    data object UpToDate : ManualCheck
+    data class Found(val versionCode: Int) : ManualCheck
+    data class Failed(val message: String) : ManualCheck
+}
+
 @Immutable
 data class SettingsUiState(
     val checkUpdate: Boolean = true,
@@ -27,8 +36,8 @@ data class SettingsUiState(
     val broadcastTriggerMode: Int = BroadcastTriggerMode.CONFIRM.value,
     val snapshotAutoRefresh: Boolean = false,
     val snapshotAllowed: Boolean = true,
-    val downloadChannel: String = "github",
-    val downloadChannelCustom: String = "",
+    /** 「立即检测更新」的结果。 */
+    val manualCheck: ManualCheck = ManualCheck.Idle,
 )
 
 @Immutable
@@ -41,6 +50,5 @@ data class SettingsScreenActions(
     val onSetBroadcastTriggerIndex: (Int) -> Unit,
     val onSetBroadcastRepeatIndex: (Int) -> Unit,
     val onSetSnapshotAutoRefresh: (Boolean) -> Unit,
-    val onSetDownloadChannelIndex: (Int) -> Unit,
-    val onSetDownloadChannelCustom: (String) -> Unit,
+    val onCheckUpdateNow: () -> Unit,
 )

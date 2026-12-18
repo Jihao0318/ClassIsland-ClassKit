@@ -14,7 +14,11 @@ import com.remotebroadcast.data.remote.BroadcastOutcome
 import com.remotebroadcast.data.repository.SettingsRepository
 import com.remotebroadcast.data.repository.SettingsRepositoryImpl
 import com.remotebroadcast.ui.screen.broadcast.BroadcastTriggerMode
+import com.remotebroadcast.templateApp
+import com.remotebroadcast.ui.screen.home.getAppVersion
+import com.remotebroadcast.ui.screen.settings.ManualCheck
 import com.remotebroadcast.ui.screen.settings.SettingsUiState
+import com.remotebroadcast.ui.util.checkNewVersion
 import com.remotebroadcast.ui.theme.ColorMode
 
 class SettingsViewModel(
@@ -48,8 +52,6 @@ class SettingsViewModel(
             val broadcastRepeat = repo.broadcastRepeat
             val broadcastTriggerMode = repo.broadcastTriggerMode
             val snapshotAutoRefresh = repo.snapshotAutoRefresh
-            val downloadChannel = repo.downloadChannel
-            val downloadChannelCustom = repo.downloadChannelCustom
 
             _uiState.update {
                 it.copy(
@@ -71,8 +73,6 @@ class SettingsViewModel(
                     broadcastRepeat = broadcastRepeat,
                     broadcastTriggerMode = broadcastTriggerMode,
                     snapshotAutoRefresh = snapshotAutoRefresh,
-                    downloadChannel = downloadChannel,
-                    downloadChannelCustom = downloadChannelCustom,
                 )
             }
 
@@ -86,20 +86,23 @@ class SettingsViewModel(
         }
     }
 
-    fun setDownloadChannelIndex(index: Int) {
-        val value = when (index) {
-            1 -> "ghfast"
-            2 -> "gh-proxy"
-            3 -> "custom"
-            else -> "github"
-        }
-        repo.downloadChannel = value
-        _uiState.update { it.copy(downloadChannel = value) }
-    }
+    private var checkJob: kotlinx.coroutines.Job? = null
 
-    fun setDownloadChannelCustom(value: String) {
-        repo.downloadChannelCustom = value
-        _uiState.update { it.copy(downloadChannelCustom = value.trim()) }
+    /** 「立即检测更新」：查一次线上版本，结果写回状态由界面提示。 */
+    fun checkUpdateNow() {
+        if (checkJob?.isActive == true) return
+        _uiState.update { it.copy(manualCheck = ManualCheck.Checking) }
+        checkJob = viewModelScope.launch {
+            val info = withContext(Dispatchers.IO) { checkNewVersion() }
+            val current = getAppVersion(templateApp).versionCode
+            val result = when {
+                info.versionCode == 0 ->
+                    ManualCheck.Failed(templateApp.getString(com.remotebroadcast.R.string.settings_check_failed))
+                info.versionCode > current -> ManualCheck.Found(info.versionCode)
+                else -> ManualCheck.UpToDate
+            }
+            _uiState.update { it.copy(manualCheck = result) }
+        }
     }
 
     fun setCheckUpdate(enabled: Boolean) {

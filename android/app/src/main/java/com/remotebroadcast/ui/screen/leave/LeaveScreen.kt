@@ -13,8 +13,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remotebroadcast.R
 import com.remotebroadcast.data.remote.LeaveItem
 import com.remotebroadcast.ui.LocalMainPagerState
+import com.remotebroadcast.ui.component.bottombar.BottomBarDestination
 import com.remotebroadcast.ui.component.dialog.rememberConfirmDialog
-import com.remotebroadcast.ui.viewmodel.MainPagerConfig
 import com.remotebroadcast.ui.viewmodel.LeaveViewModel
 
 @Composable
@@ -71,7 +71,7 @@ fun LeavePager(
         bottomInnerPadding = bottomInnerPadding,
         onOpenSettings = {
             mainPagerState.requestSettingsEdit("url")
-            mainPagerState.animateToPage(MainPagerConfig.PAGE_SETTINGS)
+            mainPagerState.animateToDestination(BottomBarDestination.Setting)
         },
     )
 }

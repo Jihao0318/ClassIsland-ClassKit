@@ -40,6 +40,7 @@ import com.remotebroadcast.ui.component.dialog.rememberLoadingDialog
 import com.remotebroadcast.ui.component.miuix.SendLogDialog
 import com.remotebroadcast.ui.component.miuix.TextEditPreference
 import com.remotebroadcast.ui.screen.broadcast.BroadcastTriggerMode
+import com.remotebroadcast.ui.screen.settings.ManualCheck
 import com.remotebroadcast.ui.screen.broadcast.repeatLabels
 import com.remotebroadcast.ui.screen.broadcast.triggerModeLabels
 import com.remotebroadcast.ui.theme.LocalEnableBlur
@@ -122,36 +123,29 @@ fun SettingPagerMiuix(
                             checked = uiState.checkUpdate,
                             onCheckedChange = actions.onSetCheckUpdate
                         )
-                        OverlayDropdownPreference(
-                            title = stringResource(id = R.string.settings_download_channel),
-                            summary = stringResource(id = R.string.settings_download_channel_summary),
-                            items = listOf("GitHub 直连", "ghfast", "gh-proxy", "自定义"),
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_check_update_now),
+                            summary = when (val check = uiState.manualCheck) {
+                                is ManualCheck.Checking ->
+                                    stringResource(id = R.string.settings_checking_update)
+                                is ManualCheck.UpToDate ->
+                                    stringResource(id = R.string.settings_up_to_date)
+                                is ManualCheck.Found ->
+                                    stringResource(id = R.string.settings_update_found, check.versionCode)
+                                is ManualCheck.Failed -> check.message
+                                is ManualCheck.Idle ->
+                                    stringResource(id = R.string.settings_check_update_now_summary)
+                            },
                             startAction = {
                                 Icon(
                                     Icons.Rounded.CloudDownload,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.settings_download_channel),
+                                    contentDescription = stringResource(id = R.string.settings_check_update_now),
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            selectedIndex = when (uiState.downloadChannel) {
-                                "ghfast" -> 1
-                                "gh-proxy" -> 2
-                                "custom" -> 3
-                                else -> 0
-                            },
-                            onSelectedIndexChange = actions.onSetDownloadChannelIndex
+                            onClick = actions.onCheckUpdateNow,
                         )
-                        if (uiState.downloadChannel == "custom") {
-                            TextEditPreference(
-                                title = stringResource(id = R.string.settings_download_channel_custom),
-                                value = uiState.downloadChannelCustom,
-                                placeholder = "https://example.com/",
-                                summaryWhenEmpty = stringResource(id = R.string.settings_download_channel_custom_summary),
-                                icon = Icons.Rounded.Link,
-                                onSave = actions.onSetDownloadChannelCustom,
-                            )
-                        }
                     }
 
                     Card(
