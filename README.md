@@ -10,7 +10,7 @@
   <img alt="ClassIsland 2.1+" src="https://img.shields.io/badge/ClassIsland-2.1%2B-2ea44f?style=flat-square">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square">
   <img alt="Windows" src="https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square">
-  <img alt="MIT" src="https://img.shields.io/badge/License-MIT-3DA639?style=flat-square">
+  <img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square">
 </p>
 
 <p>
@@ -161,4 +161,4 @@ dotnet run --project ServerCheck -- --usb
 
 ## 许可证
 
-[MIT](LICENSE)
+[GPL-3.0](LICENSE)
